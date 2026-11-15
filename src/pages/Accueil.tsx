@@ -7,6 +7,7 @@ import { startSession } from '../db/sessions'
 import { useLiveQuery } from '../db/useLiveQuery'
 import { formatLine, formatRest } from '../lib/programs'
 import { currentAverage7, latest, toDay } from '../lib/progress'
+import { runsThisWeek } from '../lib/runs'
 import { formatKg, nextTemplateId, sessionsThisWeek } from '../lib/session'
 
 export default function Accueil() {
@@ -36,14 +37,15 @@ function HomeContent() {
   const navigate = useNavigate()
   const pendingDumbbells = usePendingDumbbellReview()
   const data = useLiveQuery(async () => {
-    const [sessions, templates, programs, exercises, weights] = await Promise.all([
+    const [sessions, templates, programs, exercises, weights, runs] = await Promise.all([
       db.sessions.toArray(),
       db.templates.toArray(),
       db.programs.toArray(),
       db.exercises.toArray(),
       db.bodyWeights.toArray(),
+      db.runs.toArray(),
     ])
-    return { sessions, templates, programs, exercises, weights }
+    return { sessions, templates, programs, exercises, weights, runs }
   })
   if (!data) return null
 
@@ -52,6 +54,7 @@ function HomeContent() {
   const next = data.templates.find((t) => t.id === nextTemplateId(program, data.sessions))
   const today = toDay(new Date())
   const week = sessionsThisWeek(data.sessions, new Date())
+  const weekRuns = runsThisWeek(data.runs, new Date())
   const lastWeight = latest(data.weights)
   const avg = currentAverage7(data.weights, today)
   const name = (id: string) => data.exercises.find((e) => e.id === id)?.name ?? '—'
@@ -111,11 +114,21 @@ function HomeContent() {
         </Button>
       )}
 
+      <Link
+        to="/courses/nouvelle"
+        className="flex min-h-14 items-center justify-center rounded-2xl bg-neutral-900 text-lg font-semibold text-neutral-100 active:bg-neutral-800"
+      >
+        🏃 + Ajouter une course
+      </Link>
+
       <div className="grid grid-cols-2 gap-3">
         <Link to="/progres?vue=historique" className="rounded-3xl bg-neutral-900 p-4 active:bg-neutral-800">
           <p className="text-sm uppercase tracking-wide text-neutral-400">Cette semaine</p>
-          <p className="mt-1 text-3xl font-bold">
+          <p className="mt-1 text-2xl font-bold leading-tight">
             {week} séance{week > 1 ? 's' : ''}
+            <span className="block">
+              {weekRuns} course{weekRuns > 1 ? 's' : ''}
+            </span>
           </p>
         </Link>
         <Link to="/progres?vue=corps" className="rounded-3xl bg-neutral-900 p-4 active:bg-neutral-800">

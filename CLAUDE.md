@@ -38,15 +38,15 @@ npm run lint       # oxlint
 - `src/pages/Exercices.tsx` (liste, filtres gardés dans l'URL), `ExerciceFiche.tsx`, `ExerciceForm.tsx`
 - `src/pages/Programmes.tsx` (liste), `ProgrammeEdit.tsx` (`/programmes/:id`), `SeanceModele.tsx` (`/programmes/seance/:id`, enregistrement à chaque modification)
 - `src/pages/Seance.tsx` (liste des séances ou séance en cours ; `/seance/autres` = liste pendant une séance), `SeanceApercu.tsx` (`/seance/apercu/:id`, lecture seule, `?depuis=programmes` ajoute « Modifier »), `SeanceEnCours.tsx` (saisie, sauvegarde continue, Wake Lock), `SeanceResume.tsx` (`/seance/resume/:id`) ; `Accueil.tsx` (prochaine séance, reprise, semaine)
-- `src/pages/Progres.tsx` (`?vue=corps|exercices|historique` : poids + moyenne 7 j, mensurations, liste des exercices, historique) ; détail d'une séance passée = `SeanceResume` sur `/progres/seance/:id` (avec suppression) ; `components/TimeChart.tsx` (Recharts, axe X en dates réelles, un seul axe Y) ; `components/ExerciseProgress.tsx` (record, graphiques charge et volume, historique, par matériel) affiché dans la fiche exercice
+- `src/pages/Progres.tsx` (`?vue=corps|exercices|courses|historique` : poids + moyenne 7 j, mensurations, liste des exercices, courses (graphiques allure et distance), historique séances + courses) ; `CourseForm.tsx` (`/courses/nouvelle`, `/courses/:id` : ajout, modification, suppression) ; détail d'une séance passée = `SeanceResume` sur `/progres/seance/:id` (avec suppression) ; `components/TimeChart.tsx` (Recharts, axe X en dates réelles, un seul axe Y) ; `components/ExerciseProgress.tsx` (record, graphiques charge et volume, historique, par matériel) affiché dans la fiche exercice
 - `src/components/ExerciseGuide.tsx` : `ExerciseMedia` (photos départ/fin), `ExerciseSteps` (exécution + vigilance), `ExerciseGuideToggle` (menu déroulant « Comment faire l'exercice », tout en bas de l'écran de séance, replié à chaque exercice)
 - `src/lib/restTimer.ts` : minuteur global (heure de fin dans localStorage, vibration seule (pas de son), notification silencieuse si app en arrière-plan) ; `RestTimerBanner` fixé **en haut** de l'écran (hors zone qui défile) ; `useWakeLock.ts` ; `focusMode.ts` (séance plein écran : barre d'onglets cachée) ; `stopwatch.ts` (chrono des exercices en secondes, départ gardé dans localStorage)
 - `src/db/sessions.ts` : démarrer / terminer / abandonner une séance
 - `src/components/ui.tsx` : Chip, Button, IconButton, Label, inputClass (gros éléments tactiles) ; `NumberField` (pavé numérique), `ExercisePicker` (choix dans la banque), `BackButton`
 - `src/db/programs.ts` : opérations programmes/séances (actif unique, dupliquer, supprimer en retirant des programmes)
 - `src/data/exercises.json` : 31 exercices pré-chargés (nom, muscles, matériel) ; `src/data/exerciseDetails.json` : leurs fiches (consignes, `warnings`, image, source), fournies par l'utilisateur, rapprochées par nom (`lib/exerciseDetails.ts`) ; images dans `public/media/exercises/<nom>/0.jpg` (départ) et `1.jpg` (fin) (free-exercise-db, Unlicense, réduites à 640 px, mises en cache hors ligne)
-- `src/db/` : `types.ts` (modèle), `db.ts` (Dexie, schéma v6 + pré-chargement au `populate`), `seed.ts` (exercices, programme A/B/C, réglages par défaut), `useLiveQuery.ts` (hook maison, pas de dexie-react-hooks)
-- `src/lib/` : logique pure et testée (`text`, `equipment`, `exerciseFilter`, `importExercises`, `programs`, `session`, `timer`, `progress`, `exerciseDetails`, `migrations`, `dumbbells`) ; tests dans `*.test.ts`
+- `src/db/` : `types.ts` (modèle), `db.ts` (Dexie, schéma v7 + pré-chargement au `populate`), `seed.ts` (exercices, programme A/B/C, réglages par défaut), `useLiveQuery.ts` (hook maison, pas de dexie-react-hooks)
+- `src/lib/` : logique pure et testée (`text`, `equipment`, `exerciseFilter`, `importExercises`, `programs`, `session`, `timer`, `progress`, `exerciseDetails`, `migrations`, `dumbbells`, `runs`, `stopwatch`) ; tests dans `*.test.ts`
 - `public/` : icônes PWA, générées depuis `icon-source/icon.svg` avec `rsvg-convert`
 
 ## Fonctionnalités V1 (6 modules + réglages)
@@ -54,16 +54,16 @@ npm run lint       # oxlint
 1. **Banque d'exercices** : liste pré-chargée, recherche insensible aux accents/casse, filtres combinables muscle (principal ou secondaire) + matériel, ajout/modif/suppression (archivage si déjà dans l'historique), champs optionnels consignes et média, import JSON.
 2. **Séances et programmes** : séance modèle = liste ordonnée d'exercices (séries, fourchette de reps, repos) ; programme = ensemble de séances (A, B, C pré-chargées) ; tout modifiable, réordonnable, duplicable.
 3. **Séance en cours** : depuis un modèle ou libre ; charge + reps par série ; valeurs précédentes affichées et pré-remplies ; suggestion d'augmentation si toutes les séries ont atteint le haut de la fourchette (+2,5 kg barre/machine, +1 kg haltères) ; ajout/retrait de série, remplacement d'exercice ; note ; sauvegarde continue.
-4. **Minuteur de repos** : auto à la validation d'une série ; +15 s / −15 s / passer ; vibration + son (+ notification si possible) ; Wake Lock pendant la séance.
+4. **Minuteur de repos** : auto à la validation d'une série ; +15 s / −15 s / passer ; vibration seule (+ notification silencieuse si possible) ; Wake Lock pendant la séance.
 5. **Historique et progression** : séances passées ; par exercice : charge max, volume, record ; graphiques poids et mensurations ; résumé de la semaine.
 6. **Corps et mensurations** : poids daté + moyenne 7 jours ; mensurations (taille, poitrine, bras, cuisse, hanches ; liste modifiable).
 - **Réglages** : export/import JSON (toutes les tables + version du schéma + date) ; rappel si dernière sauvegarde > 14 jours ; repos par défaut ; pas d'augmentation ; `navigator.storage.persist()`.
 
 Unités : kg et cm. Ids : UUID. Dates : ISO.
 
-## Modèle de données (Dexie, 7 tables)
+## Modèle de données (Dexie, 8 tables)
 
-`exercises`, `programs`, `templates` (WorkoutTemplate), `sessions` (WorkoutSession, `endedAt` vide = en cours), `bodyWeights`, `measurements`, `settings` (ligne unique `id: 'settings'`). Les interfaces TypeScript exactes sont dans le cahier des charges (section « Modèle de données ») ; `isTimed` sur un exercice de séance = durée au lieu de reps (gainage).
+`runs` (id, date AAAA-MM-JJ, durationSec, distanceKm ; ajoutée en v7), `exercises`, `programs`, `templates` (WorkoutTemplate), `sessions` (WorkoutSession, `endedAt` vide = en cours), `bodyWeights`, `measurements`, `settings` (ligne unique `id: 'settings'`). Les interfaces TypeScript exactes sont dans le cahier des charges (section « Modèle de données ») ; `isTimed` sur un exercice de séance = durée au lieu de reps (gainage).
 
 ## Décisions de l'utilisateur (précisions au cahier des charges)
 
@@ -85,11 +85,13 @@ Unités : kg et cm. Ids : UUID. Dates : ISO.
 - **Écran de séance dans la moitié haute** (le bas du téléphone est caché par le support des machines) : barre d'onglets cachée pendant la séance (« ‹ Menu » ramène à l'accueil, la séance continue) ; en-tête sur une ligne (menu, ronds d'exercices, Terminer) ; la **série en cours en grand** (kg, reps, gros bouton « ✓ Valider la série n / N ») juste sous le nom de l'exercice ; les autres séries en petit (toucher pour corriger) ; le reste (dernière fois, suggestion, remplacements, ± série, note, abandon) en dessous.
 - **Chrono des exercices en secondes** (`isTimed`) : pas de champ reps ; gros bouton « ▶ Démarrer », décompte jusqu'à la cible (= durée prévue de la série, modifiable), vibration à la cible, puis le chrono continue (« +0:16 ») ; « ■ Arrêter » avant ou après enregistre la durée tenue, valide la série et lance le repos. Démarrer coupe le repos en cours. « Saisir la durée » pour taper la valeur à la main.
 - **Aperçu avant de démarrer** : ouvrir une séance (onglet Séance, Programmes, carte de l'accueil) affiche un aperçu en lecture seule (exercices, séries × reps, repos, charges de la dernière fois avec le matériel par défaut) ; rien n'est enregistré avant « ▶ Démarrer la séance ». Le bouton « Démarrer » direct de l'accueil reste. Pendant une séance, l'onglet Séance l'affiche directement, avec « Voir les autres séances (aperçu) » ; démarrer y est bloqué. « Séance libre » démarre directement.
+- **Courses** (table `runs`, v7) : « + Ajouter une course » (accueil, onglet Courses) : date (aujourd'hui), durée mm:ss ou h:mm:ss, distance km ; allure calculée ; réglage `settings.paceDisplay` (min/km, km/h, les deux) dans les Réglages ; courses dans l'historique et le résumé de la semaine (« 3 séances · 2 courses ») ; graphiques allure (ou vitesse si km/h) et distance. **À inclure dans l'export / import (étape 6).**
+- **Pas de séries d'échauffement** dans l'app (choix de l'utilisateur).
 - **Recherche** : chaque mot tapé doit apparaître dans le nom, dans n'importe quel ordre (« tirage large »).
 
 ## Hors V1 (à ne pas développer, mais ne pas bloquer)
 
-Import d'une base externe (dédoublonnage par nom), alimentation/déficit calorique (nouvelle version du schéma Dexie), suivi des courses (séance « cardio » durée + distance).
+Import d'une base externe (dédoublonnage par nom), alimentation/déficit calorique (nouvelle version du schéma Dexie).
 
 ## Plan de développement
 

@@ -13,6 +13,7 @@ import Exercices from './pages/Exercices'
 import ExerciceFiche from './pages/ExerciceFiche'
 import ExerciceForm from './pages/ExerciceForm'
 import Progres from './pages/Progres'
+import CourseForm from './pages/CourseForm'
 import Reglages from './pages/Reglages'
 import VerifHalteres from './pages/VerifHalteres'
 
@@ -37,6 +38,8 @@ export default function App() {
           <Route path="/exercices/:id" element={<ExerciceFiche />} />
           <Route path="/exercices/:id/modifier" element={<ExerciceForm />} />
           <Route path="/progres" element={<Progres />} />
+          <Route path="/courses/nouvelle" element={<CourseForm />} />
+          <Route path="/courses/:id" element={<CourseForm />} />
           <Route path="/progres/seance/:id" element={<SeanceResume />} />
           <Route path="/reglages" element={<Reglages />} />
           <Route path="/reglages/halteres" element={<VerifHalteres />} />

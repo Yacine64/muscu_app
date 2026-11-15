@@ -9,6 +9,7 @@ import { DEFAULT_SETTINGS } from '../db/seed'
 import type { BodyWeight, Measurement, Settings } from '../db/types'
 import { useLiveQuery } from '../db/useLiveQuery'
 import { currentAverage7, exercisesWithHistory, latest, measurementSeries, movingAverage7, toDay } from '../lib/progress'
+import { formatDuration, formatKm, formatPace, paceSecPerKm, speedKmh } from '../lib/runs'
 import { durationMinutes, formatKg, sessionVolume } from '../lib/session'
 
 const LIME = '#a3e635'
@@ -16,6 +17,7 @@ const GRAY = '#a3a3a3'
 const VIEWS = [
   { key: 'corps', label: 'Corps' },
   { key: 'exercices', label: 'Exercices' },
+  { key: 'courses', label: 'Courses' },
   { key: 'historique', label: 'Historique' },
 ] as const
 type View = (typeof VIEWS)[number]['key']
@@ -31,7 +33,7 @@ export default function Progres() {
   return (
     <>
       <PageHeader title="Progrès" />
-      <div className="mx-4 mb-4 grid grid-cols-3 gap-1 rounded-2xl bg-neutral-900 p-1" role="tablist">
+      <div className="mx-4 mb-4 grid grid-cols-4 gap-1 rounded-2xl bg-neutral-900 p-1" role="tablist">
         {VIEWS.map((v) => (
           <button
             key={v.key}
@@ -39,7 +41,7 @@ export default function Progres() {
             role="tab"
             aria-selected={view === v.key}
             onClick={() => setParams({ vue: v.key }, { replace: true })}
-            className={`min-h-12 rounded-xl text-base font-semibold ${view === v.key ? 'bg-neutral-700 text-white' : 'text-neutral-400'}`}
+            className={`min-h-12 rounded-xl text-sm font-semibold ${view === v.key ? 'bg-neutral-700 text-white' : 'text-neutral-400'}`}
           >
             {v.label}
           </button>
@@ -47,6 +49,7 @@ export default function Progres() {
       </div>
       {view === 'corps' && <Corps />}
       {view === 'exercices' && <ExercicesProgres />}
+      {view === 'courses' && <Courses />}
       {view === 'historique' && <Historique />}
     </>
   )
@@ -285,26 +288,103 @@ function ExercicesProgres() {
 // ---------------- Historique ----------------
 
 function Historique() {
-  const sessions = useLiveQuery(() => db.sessions.toArray())
-  if (!sessions) return null
-  const done = sessions.filter((s) => s.endedAt).sort((a, b) => b.startedAt.localeCompare(a.startedAt))
-  if (!done.length) return <p className="mx-4 rounded-2xl bg-neutral-900 p-4 text-neutral-400">Aucune séance terminée pour l’instant.</p>
+  const data = useLiveQuery(async () => {
+    const [sessions, runs, settings] = await Promise.all([db.sessions.toArray(), db.runs.toArray(), db.settings.get('settings')])
+    return { sessions, runs, paceDisplay: settings?.paceDisplay ?? 'min_km' }
+  })
+  if (!data) return null
+  // Séances et courses mélangées, de la plus récente à la plus ancienne.
+  const items = [
+    ...data.sessions.filter((s) => s.endedAt).map((s) => ({ kind: 'seance' as const, t: Date.parse(s.startedAt), s })),
+    ...data.runs.map((r) => ({ kind: 'course' as const, t: dayToTime(r.date), r })),
+  ].sort((x, y) => y.t - x.t)
+  if (!items.length) return <p className="mx-4 rounded-2xl bg-neutral-900 p-4 text-neutral-400">Aucune séance ni course pour l’instant.</p>
   return (
     <ul className="space-y-2 px-4">
-      {done.map((s) => (
-        <li key={s.id}>
-          <Link to={`/progres/seance/${s.id}`} className="flex items-center justify-between gap-3 rounded-2xl bg-neutral-900 px-4 py-3 active:bg-neutral-800">
-            <span className="min-w-0">
-              <span className="block text-sm text-neutral-400">{dateFr(s.startedAt)}</span>
-              <span className="block truncate text-lg font-semibold">{s.templateName ?? 'Séance'}</span>
-              <span className="text-sm text-neutral-400">
-                {durationMinutes(s)} min · {formatKg(sessionVolume(s))} kg · {s.entries.length} exercice{s.entries.length > 1 ? 's' : ''}
+      {items.map((it) =>
+        it.kind === 'seance' ? (
+          <li key={it.s.id}>
+            <Link to={`/progres/seance/${it.s.id}`} className="flex items-center justify-between gap-3 rounded-2xl bg-neutral-900 px-4 py-3 active:bg-neutral-800">
+              <span className="min-w-0">
+                <span className="block text-sm text-neutral-400">{dateFr(it.s.startedAt)}</span>
+                <span className="block truncate text-lg font-semibold">🏋️ {it.s.templateName ?? 'Séance'}</span>
+                <span className="text-sm text-neutral-400">
+                  {durationMinutes(it.s)} min · {formatKg(sessionVolume(it.s))} kg · {it.s.entries.length} exercice{it.s.entries.length > 1 ? 's' : ''}
+                </span>
               </span>
-            </span>
-            <span className="text-2xl text-neutral-500">›</span>
-          </Link>
-        </li>
-      ))}
+              <span className="text-2xl text-neutral-500">›</span>
+            </Link>
+          </li>
+        ) : (
+          <li key={it.r.id}>
+            <Link to={`/courses/${it.r.id}`} className="flex items-center justify-between gap-3 rounded-2xl bg-neutral-900 px-4 py-3 active:bg-neutral-800">
+              <span className="min-w-0">
+                <span className="block text-sm text-neutral-400">{dateFr(`${it.r.date}T12:00:00`)}</span>
+                <span className="block text-lg font-semibold">🏃 Course · {formatKm(it.r.distanceKm)}</span>
+                <span className="text-sm text-neutral-400">
+                  {formatDuration(it.r.durationSec)} · {formatPace(it.r, data.paceDisplay)}
+                </span>
+              </span>
+              <span className="text-2xl text-neutral-500">›</span>
+            </Link>
+          </li>
+        ),
+      )}
     </ul>
+  )
+}
+
+// ---------------- Courses ----------------
+
+function Courses() {
+  const data = useLiveQuery(async () => {
+    const [runs, settings] = await Promise.all([db.runs.toArray(), db.settings.get('settings')])
+    return { runs, paceDisplay: settings?.paceDisplay ?? 'min_km' }
+  })
+  if (!data) return null
+  const sorted = [...data.runs].sort((a, b) => a.date.localeCompare(b.date))
+  const showSpeed = data.paceDisplay === 'kmh'
+  // Allure en minutes décimales (5,7 = 5 min 42) pour le graphique ; km/h si c'est le réglage.
+  const paceData = sorted.map((r) => ({ t: dayToTime(r.date), v: showSpeed ? speedKmh(r) : paceSecPerKm(r) / 60 }))
+  const distData = sorted.map((r) => ({ t: dayToTime(r.date), v: r.distanceKm }))
+  return (
+    <div className="space-y-4 px-4">
+      <Link to="/courses/nouvelle" className="flex min-h-14 items-center justify-center rounded-2xl bg-lime-400 text-lg font-semibold text-neutral-950 active:bg-lime-300">
+        + Ajouter une course
+      </Link>
+      {sorted.length === 0 ? (
+        <p className="rounded-2xl bg-neutral-900 p-4 text-neutral-400">Pas encore de course enregistrée.</p>
+      ) : (
+        <>
+          <section className="rounded-2xl bg-neutral-900 p-4">
+            <h2 className="mb-1 font-semibold">{showSpeed ? 'Vitesse moyenne (km/h)' : 'Allure moyenne (min/km)'}</h2>
+            {!showSpeed && <p className="mb-2 text-sm text-neutral-400">Plus c’est bas, plus c’est rapide.</p>}
+            <TimeChart data={paceData} series={[{ key: 'v', name: showSpeed ? 'Vitesse' : 'Allure', color: LIME }]} unit={showSpeed ? 'km/h' : '/km'}
+              formatValue={showSpeed ? undefined : (v) => formatDuration(Math.round(v * 60))}
+            />
+          </section>
+          <section className="rounded-2xl bg-neutral-900 p-4">
+            <h2 className="mb-2 font-semibold">Distance (km)</h2>
+            <TimeChart data={distData} series={[{ key: 'v', name: 'Distance', color: LIME }]} unit="km" />
+          </section>
+          <ul className="space-y-2">
+            {[...sorted].reverse().map((r) => (
+              <li key={r.id}>
+                <Link to={`/courses/${r.id}`} className="flex items-center justify-between gap-3 rounded-2xl bg-neutral-900 px-4 py-3 active:bg-neutral-800">
+                  <span>
+                    <span className="block text-sm text-neutral-400">{dateFr(`${r.date}T12:00:00`)}</span>
+                    <span className="block text-lg font-semibold">
+                      {formatKm(r.distanceKm)} en {formatDuration(r.durationSec)}
+                    </span>
+                    <span className="text-sm text-neutral-400">{formatPace(r, data.paceDisplay)}</span>
+                  </span>
+                  <span className="text-2xl text-neutral-500">›</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
   )
 }

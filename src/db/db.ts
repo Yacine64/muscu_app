@@ -2,14 +2,14 @@ import Dexie, { type EntityTable } from 'dexie'
 import { applyDetail, findDetail } from '../lib/exerciseDetails'
 import { migrateV5 } from '../lib/migrations'
 import { buildSeed } from './seed'
-import type { BodyWeight, Exercise, Measurement, Program, Settings, WorkoutSession, WorkoutTemplate } from './types'
+import type { BodyWeight, Exercise, Measurement, Program, Run, Settings, WorkoutSession, WorkoutTemplate } from './types'
 
 /**
  * Base IndexedDB de l'app.
  * Pour changer le schéma plus tard (ex. alimentation), ajouter un `this.version(2).stores({...})`
  * sans modifier la version 1 : Dexie migre les données existantes sans rien perdre.
  */
-export const SCHEMA_VERSION = 6
+export const SCHEMA_VERSION = 7
 
 export class MuscuDB extends Dexie {
   exercises!: EntityTable<Exercise, 'id'>
@@ -19,6 +19,7 @@ export class MuscuDB extends Dexie {
   bodyWeights!: EntityTable<BodyWeight, 'id'>
   measurements!: EntityTable<Measurement, 'id'>
   settings!: EntityTable<Settings, 'id'>
+  runs!: EntityTable<Run, 'id'>
 
   constructor() {
     super('muscu')
@@ -98,6 +99,9 @@ export class MuscuDB extends Dexie {
             s.dumbbellPerUnitSince ??= new Date().toISOString()
           }),
       )
+
+    // v7 : nouvelle table des courses (aucune donnée existante n'est modifiée).
+    this.version(7).stores({ runs: 'id, date' })
 
     // Exécuté une seule fois, à la création de la base sur le téléphone.
     this.on('populate', (tx) => {

@@ -92,6 +92,16 @@ export interface Measurement {
   valueCm: number
 }
 
+/** Course à pied (saisie simple). */
+export interface Run {
+  id: string
+  date: string // jour AAAA-MM-JJ
+  durationSec: number
+  distanceKm: number
+}
+
+export type PaceDisplay = 'min_km' | 'kmh' | 'both'
+
 export interface Settings {
   id: 'settings'
   defaultRestSeconds: number
@@ -103,4 +113,5 @@ export interface Settings {
   dumbbellPerUnitSince?: string
   // Choix de l'utilisateur pour les anciennes séances, par exercice : divisées par 2 ou laissées telles quelles.
   dumbbellReview?: Record<string, 'halved' | 'kept'>
+  paceDisplay?: PaceDisplay // affichage de l'allure des courses (défaut : min/km)
 }

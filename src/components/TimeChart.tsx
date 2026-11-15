@@ -17,7 +17,9 @@ export default function TimeChart({
   series,
   unit,
   height = 220,
+  formatValue = num,
 }: {
+  formatValue?: (v: number) => string // ex. allure 5,7 → « 5:42 »
   data: ({ t: number } & Record<string, number>)[]
   series: ChartSeries[]
   unit: string
@@ -59,14 +61,14 @@ export default function TimeChart({
             <YAxis
               domain={['auto', 'auto']}
               tick={{ fill: '#a3a3a3', fontSize: 12 }}
-              tickFormatter={num}
+              tickFormatter={formatValue}
               axisLine={false}
               tickLine={false}
               width={44}
             />
             <Tooltip
               labelFormatter={(t) => longDate(Number(t))}
-              formatter={(v, name) => [`${num(Number(v))} ${unit}`, name]}
+              formatter={(v, name) => [`${formatValue(Number(v))} ${unit}`, name]}
               contentStyle={{ background: '#171717', border: '1px solid #404040', borderRadius: 12, color: '#f5f5f5' }}
               labelStyle={{ color: '#a3a3a3' }}
               cursor={{ stroke: '#525252' }}
