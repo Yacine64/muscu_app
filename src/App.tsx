@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import BottomNav from './components/BottomNav'
+import { useFocusMode } from './lib/focusMode'
 import Accueil from './pages/Accueil'
 import Seance from './pages/Seance'
 import SeanceResume from './pages/SeanceResume'
@@ -15,9 +16,12 @@ import Reglages from './pages/Reglages'
 import VerifHalteres from './pages/VerifHalteres'
 
 export default function App() {
+  const focus = useFocusMode()
   return (
     <div className="flex h-full flex-col">
-      <main className="flex-1 overflow-y-auto pb-24">
+      {/* Minuteur de repos en haut, hors de la zone qui défile : il ne cache jamais le contenu. */}
+      <RestTimerBanner />
+      <main className={`flex-1 overflow-y-auto ${focus ? 'pb-8' : 'pb-24'}`}>
         <Routes>
           <Route path="/" element={<Accueil />} />
           <Route path="/seance" element={<Seance />} />
@@ -36,8 +40,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-      <RestTimerBanner />
-      <BottomNav />
+      {!focus && <BottomNav />}
     </div>
   )
 }

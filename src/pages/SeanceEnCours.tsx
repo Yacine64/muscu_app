@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { ExerciseGuideToggle } from '../components/ExerciseGuide'
 import ExercisePicker from '../components/ExercisePicker'
 import NumberField from '../components/NumberField'
-import { Button, Chip } from '../components/ui'
+import { Button } from '../components/ui'
 import { db } from '../db/db'
 import { abandonSession, finishSession } from '../db/sessions'
 import type { Exercise, SessionEntry, SessionSet, Settings, WorkoutSession } from '../db/types'
@@ -25,6 +25,7 @@ import {
   type Suggestion,
 } from '../lib/session'
 import { useWakeLock } from '../lib/useWakeLock'
+import { useEnableFocusMode } from '../lib/focusMode'
 
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 
@@ -49,6 +50,7 @@ export default function SeanceEnCours({
   const byId = useMemo(() => new Map(exercises.map((e) => [e.id, e])), [exercises])
 
   useWakeLock(true)
+  useEnableFocusMode()
 
   useEffect(() => {
     const update = () => setMinutes(Math.floor((Date.now() - Date.parse(session.startedAt)) / 60000))
@@ -98,27 +100,23 @@ export default function SeanceEnCours({
     setPicker(null)
   }
 
+  const allDone = !!entry && entry.sets.length > 0 && entry.sets.every((s) => s.done)
+  const isLast = index >= session.entries.length - 1
+  const goNext = () => (isLast ? setConfirm('finish') : setIndex(index + 1))
+
   return (
-    <div className="pb-28">
-      <header className="flex items-center justify-between gap-3 px-4 pb-2" style={{ paddingTop: 'max(1rem, env(safe-area-inset-top))' }}>
-        <div className="min-w-0">
-          <h1 className="truncate text-xl font-bold">{session.templateName ?? 'Séance'}</h1>
-          <p className="text-sm text-neutral-400">
-            {minutes} min · {doneCount} série{doneCount > 1 ? 's' : ''} faite{doneCount > 1 ? 's' : ''}
-          </p>
-        </div>
+    <div className="pb-8">
+      {/* En-tête sur une ligne : menu, exercices (1, 2, 3…), terminer. Tout l'utile tient dans la moitié haute. */}
+      <header className="flex items-center gap-2 px-2 py-1.5" style={{ paddingTop: 'max(0.375rem, env(safe-area-inset-top))' }}>
         <button
           type="button"
-          onClick={() => setConfirm('finish')}
-          className="min-h-12 shrink-0 rounded-full bg-lime-400 px-5 text-lg font-semibold text-neutral-950 active:bg-lime-300"
+          onClick={() => navigate('/')}
+          aria-label="Menu (la séance continue)"
+          className="min-h-11 shrink-0 rounded-full px-2 text-lime-400 active:bg-neutral-800"
         >
-          Terminer
+          ‹ Menu
         </button>
-      </header>
-
-      {/* Navigation entre exercices */}
-      {session.entries.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto px-4 py-2">
+        <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
           {session.entries.map((e, i) => {
             const all = e.sets.length > 0 && e.sets.every((s) => s.done)
             return (
@@ -127,7 +125,7 @@ export default function SeanceEnCours({
                 type="button"
                 onClick={() => setIndex(i)}
                 aria-label={`Exercice ${i + 1} : ${byId.get(e.exerciseId)?.name ?? ''}`}
-                className={`h-11 min-w-11 shrink-0 rounded-full px-3 text-lg font-semibold ${
+                className={`h-11 min-w-11 shrink-0 rounded-full px-2 text-lg font-semibold ${
                   i === index ? 'bg-lime-400 text-neutral-950' : all ? 'bg-lime-900 text-lime-200' : 'bg-neutral-800 text-neutral-200'
                 }`}
               >
@@ -136,23 +134,14 @@ export default function SeanceEnCours({
             )
           })}
         </div>
-      )}
-
-      {notif === 'default' && (
-        <div className="mx-4 mt-2 flex items-center gap-3 rounded-2xl bg-neutral-900 p-3 text-sm text-neutral-300">
-          <span className="flex-1">Être prévenu de la fin du repos même quand l’app est en arrière-plan ?</span>
-          <button
-            type="button"
-            className="min-h-11 rounded-xl bg-neutral-800 px-3 font-semibold"
-            onClick={async () => {
-              const r = await askNotificationPermission()
-              setNotif(r === 'unsupported' ? 'denied' : r)
-            }}
-          >
-            Activer
-          </button>
-        </div>
-      )}
+        <button
+          type="button"
+          onClick={() => setConfirm('finish')}
+          className="min-h-11 shrink-0 rounded-full bg-lime-400 px-3 font-semibold text-neutral-950 active:bg-lime-300"
+        >
+          Terminer
+        </button>
+      </header>
 
       {!entry && (
         <div className="mx-4 mt-6 space-y-4 text-center">
@@ -175,18 +164,17 @@ export default function SeanceEnCours({
           onValidate={validate}
           alternatives={(entry.target?.alternativeIds ?? []).map((id) => byId.get(id)).filter((x): x is Exercise => !!x && !x.archived)}
           onReplaceWith={replaceWith}
+          allDone={allDone}
+          nextLabel={isLast ? 'Terminer la séance' : 'Exercice suivant ›'}
+          onNext={goNext}
         />
       )}
 
       {entry && (
         <div className="mt-4 space-y-3 px-4">
-          {index < session.entries.length - 1 ? (
-            <Button className="w-full" variant={entry.sets.every((s) => s.done) ? 'primary' : 'secondary'} onClick={() => setIndex(index + 1)}>
-              Exercice suivant ›
-            </Button>
-          ) : (
-            <Button className="w-full" variant={entry.sets.every((s) => s.done) ? 'primary' : 'secondary'} onClick={() => setConfirm('finish')}>
-              Terminer la séance
+          {!allDone && (
+            <Button className="w-full" variant="secondary" onClick={goNext}>
+              {isLast ? 'Terminer la séance' : 'Exercice suivant ›'}
             </Button>
           )}
           <div className="grid grid-cols-2 gap-3">
@@ -209,7 +197,28 @@ export default function SeanceEnCours({
         </div>
       )}
 
-      <label className="mt-6 block px-4">
+      {notif === 'default' && (
+        <div className="mx-4 mt-4 flex items-center gap-3 rounded-2xl bg-neutral-900 p-3 text-sm text-neutral-300">
+          <span className="flex-1">Être prévenu de la fin du repos même quand l’app est en arrière-plan ?</span>
+          <button
+            type="button"
+            className="min-h-11 rounded-xl bg-neutral-800 px-3 font-semibold"
+            onClick={async () => {
+              const r = await askNotificationPermission()
+              setNotif(r === 'unsupported' ? 'denied' : r)
+            }}
+          >
+            Activer
+          </button>
+        </div>
+      )}
+
+      <p className="mt-6 px-4 text-neutral-400">
+        <span className="font-semibold text-neutral-200">{session.templateName ?? 'Séance'}</span> · {minutes} min · {doneCount} série
+        {doneCount > 1 ? 's' : ''} faite{doneCount > 1 ? 's' : ''}
+      </p>
+
+      <label className="mt-3 block px-4">
         <span className="mb-2 block text-sm font-medium uppercase tracking-wide text-neutral-400">Note</span>
         <textarea
           value={session.note ?? ''}
@@ -226,7 +235,7 @@ export default function SeanceEnCours({
       </div>
 
       {confirm && (
-        <div className="fixed inset-0 z-30 flex items-end bg-black/60 p-4" role="dialog">
+        <div className="fixed inset-0 z-30 flex items-start bg-black/60 p-4 pt-24" role="dialog">
           <div className="w-full space-y-4 rounded-3xl bg-neutral-900 p-5">
             <p className="text-xl font-semibold">
               {confirm === 'finish' ? 'Terminer la séance ?' : 'Abandonner la séance ?'}
@@ -271,6 +280,11 @@ export default function SeanceEnCours({
   )
 }
 
+function firstUndone(entry: SessionEntry): number {
+  const i = entry.sets.findIndex((s) => !s.done)
+  return i === -1 ? -1 : i
+}
+
 function ExerciseCard({
   entry,
   exercise,
@@ -281,9 +295,10 @@ function ExerciseCard({
   onValidate,
   alternatives,
   onReplaceWith,
+  allDone,
+  nextLabel,
+  onNext,
 }: {
-  alternatives: Exercise[]
-  onReplaceWith: (ex: Exercise) => void
   entry: SessionEntry
   exercise?: Exercise
   previous?: Previous
@@ -291,10 +306,27 @@ function ExerciseCard({
   onChange: (e: SessionEntry) => void
   onEquipment: (eq: Exercise['equipment'][number]) => void
   onValidate: (i: number) => void
+  alternatives: Exercise[]
+  onReplaceWith: (ex: Exercise) => void
+  allDone: boolean
+  nextLabel: string
+  onNext: () => void
 }) {
   const timed = !!entry.target?.isTimed
-  const setSet = (i: number, patch: Partial<SessionSet>) => onChange({ ...entry, sets: entry.sets.map((s, j) => (j === i ? { ...s, ...patch } : s)) })
   const target = entry.target ?? targetFromLine(newLine(entry.exerciseId, 90))
+  // Série affichée en grand : celle qu'on a touchée dans la liste, sinon la première non validée.
+  const [picked, setPicked] = useState<number | null>(null)
+  const current = picked !== null && picked < entry.sets.length ? picked : firstUndone(entry)
+  const set = current >= 0 ? entry.sets[current] : undefined
+  const setSet = (i: number, patch: Partial<SessionSet>) => onChange({ ...entry, sets: entry.sets.map((s, j) => (j === i ? { ...s, ...patch } : s)) })
+  const unit = kgUnit(entry.equipment)
+  const fmtSet = (s: SessionSet) => (timed ? `${s.durationSec ?? 0} s` : `${formatKg(s.weightKg)} × ${s.reps}`)
+
+  function validateCurrent() {
+    if (current < 0) return
+    onValidate(current)
+    setPicked(null) // passe à la série suivante
+  }
 
   function applySuggestion() {
     if (!suggestion || suggestion.kind === 'bodyweight') return
@@ -307,43 +339,95 @@ function ExerciseCard({
   }
 
   return (
-    <section className="mx-4 mt-3 rounded-3xl bg-neutral-900 p-4">
+    <section className="mx-2 rounded-3xl bg-neutral-900 p-3">
       <h2 className="text-2xl font-bold leading-tight">{exercise?.name ?? 'Exercice supprimé'}</h2>
-      {exercise?.assisted && <p className="mt-1 text-sm text-amber-300">Machine d’assistance : moins de kg = plus dur</p>}
-      {alternatives.length > 0 && entry.sets.every((s) => !s.done) && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {alternatives.map((alt) => (
+      <p className="text-sm text-neutral-400">
+        {formatLine({ ...target, sets: entry.sets.length })} · repos {formatRest(target.restSeconds)}
+        {exercise?.assisted && <span className="text-amber-300"> · assistance : moins de kg = plus dur</span>}
+      </p>
+
+      {exercise && <ExerciseGuideToggle ex={exercise} />}
+
+      {exercise && exercise.equipment.length > 1 && (
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {exercise.equipment.map((eq) => (
             <button
-              key={alt.id}
+              key={eq}
               type="button"
-              onClick={() => onReplaceWith(alt)}
-              className="min-h-11 rounded-full border border-neutral-600 px-4 text-base text-neutral-200 active:bg-neutral-800"
+              aria-pressed={entry.equipment === eq}
+              onClick={() => eq !== entry.equipment && onEquipment(eq)}
+              className={`min-h-10 rounded-full border px-3 text-base font-medium ${
+                entry.equipment === eq ? 'border-lime-400 bg-lime-400 text-neutral-950' : 'border-neutral-700 text-neutral-200'
+              }`}
             >
-              ⇄ Remplacer par : <strong>{alt.name}</strong>
+              {EQUIPMENT_LABELS[eq]}
             </button>
           ))}
         </div>
       )}
-      {exercise && <ExerciseGuideToggle ex={exercise} />}
-      <p className="mt-1 text-neutral-400">
-        Objectif {formatLine({ ...target, sets: entry.sets.length })} · repos {formatRest(target.restSeconds)}
-      </p>
 
-      {exercise && exercise.equipment.length > 1 && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {exercise.equipment.map((eq) => (
-            <Chip key={eq} active={entry.equipment === eq} onClick={() => eq !== entry.equipment && onEquipment(eq)}>
-              {EQUIPMENT_LABELS[eq]}
-            </Chip>
-          ))}
+      {/* Série en cours, en grand, dans la moitié haute de l'écran */}
+      {set ? (
+        <div className={`mt-2 rounded-2xl p-2 ${set.done ? 'bg-lime-950/50' : 'bg-neutral-800'}`}>
+          <div className={`grid gap-2 ${timed ? 'grid-cols-1' : 'grid-cols-2'}`}>
+            {!timed && (
+              <NumberField key={`kg-${current}-${entry.equipment}`} big decimal label={unit} value={set.weightKg} onChange={(n) => setSet(current, { weightKg: n })} />
+            )}
+            {timed ? (
+              <NumberField key={`s-${current}`} big label="secondes" value={set.durationSec ?? 0} onChange={(n) => setSet(current, { durationSec: n })} />
+            ) : (
+              <NumberField key={`r-${current}`} big label={target.perSide ? 'reps / bras' : 'reps'} value={set.reps} onChange={(n) => setSet(current, { reps: n })} />
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={validateCurrent}
+            aria-label={set.done ? `Annuler la série ${current + 1}` : `Valider la série ${current + 1}`}
+            className={`mt-2 h-16 w-full rounded-2xl text-2xl font-bold ${
+              set.done ? 'bg-neutral-700 text-neutral-200 active:bg-neutral-600' : 'bg-lime-400 text-neutral-950 active:bg-lime-300'
+            }`}
+          >
+            {set.done ? `Annuler la validation (série ${current + 1})` : `✓ Valider la série ${current + 1} / ${entry.sets.length}`}
+          </button>
         </div>
+      ) : (
+        allDone && (
+          <div className="mt-2 rounded-2xl bg-lime-950/50 p-3">
+            <p className="mb-2 text-lg font-semibold text-lime-200">✓ Toutes les séries sont faites</p>
+            <button type="button" onClick={onNext} className="h-20 w-full rounded-2xl bg-lime-400 text-2xl font-bold text-neutral-950 active:bg-lime-300">
+              {nextLabel}
+            </button>
+          </div>
+        )
       )}
 
-      <p className="mt-3 rounded-xl bg-neutral-800 px-3 py-2 text-neutral-200">
+      {/* Toutes les séries, en petit : toucher une série l'affiche en grand pour la corriger */}
+      {entry.sets.length > 0 && (
+        <ol className="mt-2 flex flex-wrap gap-2">
+          {entry.sets.map((s, i) => (
+            <li key={`${i}-${entry.equipment}`}>
+              <button
+                type="button"
+                onClick={() => setPicked(i)}
+                aria-label={`Série ${i + 1}`}
+                className={`min-h-11 rounded-xl px-3 text-base tabular-nums ${i === current ? 'ring-2 ring-lime-400' : ''} ${
+                  s.done ? 'bg-lime-900/70 text-lime-100' : 'bg-neutral-800 text-neutral-300'
+                }`}
+              >
+                <span className="mr-1 text-neutral-400">{i + 1}.</span>
+                {fmtSet(s)}
+                {s.done && ' ✓'}
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      <p className="mt-3 rounded-xl bg-neutral-800/60 px-3 py-2 text-neutral-200">
         {previous ? (
           <>
             <span className="text-neutral-400">Dernière fois ({shortDate(previous.date)}) : </span>
-            {previous.sets.map((s) => (timed ? `${s.durationSec ?? 0} s` : `${formatKg(s.weightKg)} × ${s.reps}`)).join(' · ')}
+            {previous.sets.map(fmtSet).join(' · ')}
           </>
         ) : (
           <span className="text-neutral-400">Première fois{exercise && exercise.equipment.length > 1 ? ` avec : ${EQUIPMENT_LABELS[entry.equipment]}` : ''}.</span>
@@ -355,7 +439,7 @@ function ExerciseCard({
           <p className="flex-1 text-lime-200">
             {suggestion.kind === 'weight' && (
               <>
-                ↑ Tu as tout réussi : essaie <strong>{formatKg(suggestion.weightKg)} {kgUnit(entry.equipment)}</strong>
+                ↑ Tu as tout réussi : essaie <strong>{formatKg(suggestion.weightKg)} {unit}</strong>
                 {exercise?.assisted ? ' d’assistance' : ''} ({suggestion.increment > 0 ? '+' : '−'}
                 {formatKg(Math.abs(suggestion.increment))})
               </>
@@ -377,45 +461,44 @@ function ExerciseCard({
         </div>
       )}
 
-      <ol className="mt-4 space-y-2">
-        {entry.sets.map((s, i) => (
-          <li
-            key={`${i}-${entry.equipment}`}
-            className={`grid items-end gap-2 rounded-2xl p-2 ${timed ? 'grid-cols-[2rem_1fr_4.5rem]' : 'grid-cols-[2rem_1fr_1fr_4.5rem]'} ${
-              s.done ? 'bg-lime-950/50' : 'bg-neutral-800/60'
-            }`}
-          >
-            <span className="pb-4 text-center text-lg font-bold text-neutral-400">{i + 1}</span>
-            {!timed && <NumberField big decimal label={kgUnit(entry.equipment)} value={s.weightKg} onChange={(n) => setSet(i, { weightKg: n })} />}
-            {timed ? (
-              <NumberField big label="secondes" value={s.durationSec ?? 0} onChange={(n) => setSet(i, { durationSec: n })} />
-            ) : (
-              <NumberField big label={target.perSide ? 'reps / bras' : 'reps'} value={s.reps} onChange={(n) => setSet(i, { reps: n })} />
-            )}
+      {alternatives.length > 0 && entry.sets.every((s) => !s.done) && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {alternatives.map((alt) => (
             <button
+              key={alt.id}
               type="button"
-              onClick={() => onValidate(i)}
-              aria-label={s.done ? `Annuler la série ${i + 1}` : `Valider la série ${i + 1}`}
-              className={`h-16 rounded-2xl text-3xl font-bold ${s.done ? 'bg-lime-400 text-neutral-950' : 'bg-neutral-700 text-neutral-300 active:bg-neutral-600'}`}
+              onClick={() => onReplaceWith(alt)}
+              className="min-h-11 rounded-full border border-neutral-600 px-4 text-base text-neutral-200 active:bg-neutral-800"
             >
-              ✓
+              ⇄ Remplacer par : <strong>{alt.name}</strong>
             </button>
-          </li>
-        ))}
-      </ol>
+          ))}
+        </div>
+      )}
 
       <div className="mt-3 grid grid-cols-2 gap-3">
         <Button
           variant="secondary"
           onClick={() => {
             const last = entry.sets[entry.sets.length - 1]
-            const fresh: SessionSet = last ? { ...last, done: false } : timed ? { weightKg: 0, reps: 0, durationSec: target.repsMin, done: false } : { weightKg: 0, reps: target.repsMin, done: false }
+            const fresh: SessionSet = last
+              ? { ...last, done: false }
+              : timed
+                ? { weightKg: 0, reps: 0, durationSec: target.repsMin, done: false }
+                : { weightKg: 0, reps: target.repsMin, done: false }
             onChange({ ...entry, sets: [...entry.sets, fresh] })
           }}
         >
           + Série
         </Button>
-        <Button variant="secondary" disabled={entry.sets.length === 0} onClick={() => onChange({ ...entry, sets: entry.sets.slice(0, -1) })}>
+        <Button
+          variant="secondary"
+          disabled={entry.sets.length === 0}
+          onClick={() => {
+            setPicked(null)
+            onChange({ ...entry, sets: entry.sets.slice(0, -1) })
+          }}
+        >
           − Série
         </Button>
       </div>
