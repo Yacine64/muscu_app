@@ -26,6 +26,8 @@ import {
 } from '../lib/session'
 import { useWakeLock } from '../lib/useWakeLock'
 import { useEnableFocusMode } from '../lib/focusMode'
+import { stopwatch, useStopwatch } from '../lib/stopwatch'
+import { formatClock } from '../lib/timer'
 
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 
@@ -74,10 +76,12 @@ export default function SeanceEnCours({
   const suggestion = entry ? suggestProgression(previous, entry.target, entry.equipment, settings, !!exercise?.assisted) : null
   const doneCount = session.entries.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0)
 
-  function validate(i: number) {
+  /** Valide (ou dé-valide) la série i ; `patch` permet d'enregistrer en même temps la durée du chrono. */
+  function validate(i: number, patch?: Partial<SessionSet>) {
     if (!entry) return
     const wasDone = entry.sets[i].done
-    updateEntry(index, { ...entry, sets: validateSet(entry.sets, i, !wasDone) })
+    const sets = patch ? entry.sets.map((s, j) => (j === i ? { ...s, ...patch } : s)) : entry.sets
+    updateEntry(index, { ...entry, sets: validateSet(sets, i, !wasDone) })
     if (!wasDone) restTimer.start(entry.target?.restSeconds ?? settings.defaultRestSeconds)
   }
 
@@ -155,6 +159,7 @@ export default function SeanceEnCours({
       {entry && (
         <ExerciseCard
           key={`${index}-${entry.exerciseId}`}
+          chronoKey={`${session.id}-${index}`}
           entry={entry}
           exercise={exercise}
           previous={previous}
@@ -260,6 +265,7 @@ export default function SeanceEnCours({
                 variant={confirm === 'finish' ? 'primary' : 'danger'}
                 onClick={async () => {
                   restTimer.skip()
+                  stopwatch.cancel()
                   if (confirm === 'finish') {
                     await finishSession(session.id)
                     navigate(`/seance/resume/${session.id}`, { replace: true })
@@ -305,14 +311,16 @@ function ExerciseCard({
   allDone,
   nextLabel,
   onNext,
+  chronoKey,
 }: {
+  chronoKey: string
   entry: SessionEntry
   exercise?: Exercise
   previous?: Previous
   suggestion: Suggestion | null
   onChange: (e: SessionEntry) => void
   onEquipment: (eq: Exercise['equipment'][number]) => void
-  onValidate: (i: number) => void
+  onValidate: (i: number, patch?: Partial<SessionSet>) => void
   alternatives: Exercise[]
   onReplaceWith: (ex: Exercise) => void
   allDone: boolean
@@ -374,12 +382,27 @@ function ExerciseCard({
       {/* Série en cours, en grand, dans la moitié haute de l'écran */}
       {set ? (
         <div className={`mt-2 rounded-2xl p-2 ${set.done ? 'bg-lime-950/50' : 'bg-neutral-800'}`}>
+          {timed && !set.done ? (
+            <TimedSet
+              key={`chrono-${current}`}
+              chronoKey={`${chronoKey}-${current}`}
+              targetSec={set.durationSec ?? target.repsMin}
+              setNumber={current + 1}
+              setCount={entry.sets.length}
+              onDone={(sec) => {
+                onValidate(current, { durationSec: sec })
+                setPicked(null)
+              }}
+              onTargetChange={(n) => setSet(current, { durationSec: n })}
+            />
+          ) : (
+            <>
           <div className={`grid gap-2 ${timed ? 'grid-cols-1' : 'grid-cols-2'}`}>
             {!timed && (
               <NumberField key={`kg-${current}-${entry.equipment}`} big decimal label={unit} value={set.weightKg} onChange={(n) => setSet(current, { weightKg: n })} />
             )}
             {timed ? (
-              <NumberField key={`s-${current}`} big label="secondes" value={set.durationSec ?? 0} onChange={(n) => setSet(current, { durationSec: n })} />
+              <NumberField key={`s-${current}`} big label="secondes tenues" value={set.durationSec ?? 0} onChange={(n) => setSet(current, { durationSec: n })} />
             ) : (
               <NumberField key={`r-${current}`} big label={target.perSide ? 'reps / bras' : 'reps'} value={set.reps} onChange={(n) => setSet(current, { reps: n })} />
             )}
@@ -394,6 +417,8 @@ function ExerciseCard({
           >
             {set.done ? `Annuler la validation (série ${current + 1})` : `✓ Valider la série ${current + 1} / ${entry.sets.length}`}
           </button>
+            </>
+          )}
         </div>
       ) : (
         allDone && (
@@ -508,5 +533,90 @@ function ExerciseCard({
         </Button>
       </div>
     </section>
+  )
+}
+
+/**
+ * Série chronométrée : gros bouton Démarrer, décompte jusqu'à la cible (vibration),
+ * puis le chrono continue ; « Arrêter » enregistre la durée tenue et lance le repos.
+ */
+function TimedSet({
+  chronoKey,
+  targetSec,
+  setNumber,
+  setCount,
+  onDone,
+  onTargetChange,
+}: {
+  chronoKey: string
+  targetSec: number
+  setNumber: number
+  setCount: number
+  onDone: (sec: number) => void
+  onTargetChange: (sec: number) => void
+}) {
+  const { chrono, status } = useStopwatch()
+  const [manual, setManual] = useState(false)
+  const [manualSec, setManualSec] = useState(targetSec)
+  const running = chrono?.key === chronoKey && status
+
+  if (manual) {
+    return (
+      <div className="space-y-2">
+        <NumberField big label="secondes tenues" value={manualSec} onChange={setManualSec} />
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant="secondary" onClick={() => setManual(false)}>
+            Annuler
+          </Button>
+          <Button onClick={() => onDone(Math.max(0, Math.round(manualSec)))}>✓ Valider</Button>
+        </div>
+      </div>
+    )
+  }
+
+  if (running) {
+    return (
+      <div>
+        <p className="text-center text-sm font-semibold uppercase tracking-wide text-neutral-300">
+          Série {setNumber} / {setCount} · objectif {chrono.targetSec} s
+        </p>
+        <p className={`text-center text-7xl font-bold tabular-nums ${status.reached ? 'text-lime-400' : ''}`} aria-live="polite">
+          {status.reached ? `+${formatClock(status.over)}` : formatClock(status.remaining)}
+        </p>
+        <p className="mb-2 text-center text-neutral-400">{status.reached ? `Objectif atteint ! Tenu : ${status.elapsed} s` : `Tenu : ${status.elapsed} s`}</p>
+        <button
+          type="button"
+          onClick={() => onDone(stopwatch.stop())}
+          className="h-16 w-full rounded-2xl bg-red-500 text-2xl font-bold text-white active:bg-red-400"
+        >
+          ■ Arrêter
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div>
+      <div className="mb-2 flex items-end gap-2">
+        <div className="w-32 shrink-0">
+          <NumberField label="objectif (s)" value={targetSec} onChange={onTargetChange} />
+        </div>
+        <button type="button" onClick={() => setManual(true)} className="min-h-12 px-2 text-neutral-400 underline">
+          Saisir la durée
+        </button>
+      </div>
+      <button
+        type="button"
+        onClick={() => {
+          restTimer.skip() // le repos est fini quand on démarre
+          if (chrono) stopwatch.cancel()
+          stopwatch.start(chronoKey, targetSec)
+        }}
+        aria-label={`Démarrer le chrono de la série ${setNumber}`}
+        className="h-16 w-full rounded-2xl bg-lime-400 text-2xl font-bold text-neutral-950 active:bg-lime-300"
+      >
+        ▶ Démarrer · série {setNumber} / {setCount}
+      </button>
+    </div>
   )
 }
