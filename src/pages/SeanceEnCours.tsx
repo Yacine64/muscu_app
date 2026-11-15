@@ -228,6 +228,13 @@ export default function SeanceEnCours({
         />
       </label>
 
+      {/* Tout en bas, replié : un tap le déplie. Il se replie à chaque changement d'exercice. */}
+      {exercise && (
+        <div className="mx-4 mt-6">
+          <ExerciseGuideToggle key={`${index}-${exercise.id}`} ex={exercise} />
+        </div>
+      )}
+
       <div className="mt-6 px-4 text-center">
         <button type="button" className="min-h-11 text-red-300 underline" onClick={() => setConfirm('abandon')}>
           Abandonner la séance
@@ -345,8 +352,6 @@ function ExerciseCard({
         {formatLine({ ...target, sets: entry.sets.length })} · repos {formatRest(target.restSeconds)}
         {exercise?.assisted && <span className="text-amber-300"> · assistance : moins de kg = plus dur</span>}
       </p>
-
-      {exercise && <ExerciseGuideToggle ex={exercise} />}
 
       {exercise && exercise.equipment.length > 1 && (
         <div className="mt-1.5 flex flex-wrap gap-1.5">

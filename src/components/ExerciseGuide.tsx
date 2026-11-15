@@ -87,37 +87,17 @@ export function hasGuide(ex: Exercise | undefined): boolean {
   return !!ex && (!!ex.mediaUrl || lines(ex.instructions).length > 0 || (ex.warnings?.length ?? 0) > 0)
 }
 
-// Ouvert ou fermé : le choix est retenu d'un exercice à l'autre et d'une séance à l'autre.
-const OPEN_KEY = 'muscu.guideOuvert'
-function readOpen(): boolean {
-  try {
-    return localStorage.getItem(OPEN_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-function writeOpen(open: boolean) {
-  try {
-    localStorage.setItem(OPEN_KEY, open ? '1' : '0')
-  } catch {
-    /* ignore */
-  }
-}
-
-/** Menu déroulant pendant la séance : photos, étapes et points de vigilance. */
+/** Menu déroulant en bas de l'écran de séance : photos, étapes et points de vigilance. Replié par défaut. */
 export function ExerciseGuideToggle({ ex }: { ex: Exercise }) {
-  const [open, setOpen] = useState(readOpen)
+  const [open, setOpen] = useState(false)
   if (!hasGuide(ex)) return null
   const warnings = ex.warnings?.length ?? 0
   return (
-    <div className="mt-3 rounded-2xl bg-neutral-800/50">
+    <div className="rounded-2xl bg-neutral-900">
       <button
         type="button"
         aria-expanded={open}
-        onClick={() => {
-          setOpen(!open)
-          writeOpen(!open)
-        }}
+        onClick={() => setOpen(!open)}
         className="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl px-3 text-left text-base font-semibold text-neutral-200 active:bg-neutral-700"
       >
         <span>
