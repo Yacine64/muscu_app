@@ -9,7 +9,7 @@ import { abandonSession, finishSession } from '../db/sessions'
 import type { Exercise, SessionEntry, SessionSet, Settings, WorkoutSession } from '../db/types'
 import { EQUIPMENT_LABELS } from '../lib/equipment'
 import { formatLine, formatRest, newLine } from '../lib/programs'
-import { askNotificationPermission, restTimer, unlockAudio } from '../lib/restTimer'
+import { askNotificationPermission, restTimer } from '../lib/restTimer'
 import {
   buildEntry,
   changeEquipment,
@@ -73,7 +73,6 @@ export default function SeanceEnCours({
 
   function validate(i: number) {
     if (!entry) return
-    unlockAudio()
     const wasDone = entry.sets[i].done
     updateEntry(index, { ...entry, sets: validateSet(entry.sets, i, !wasDone) })
     if (!wasDone) restTimer.start(entry.target?.restSeconds ?? settings.defaultRestSeconds)

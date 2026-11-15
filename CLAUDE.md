@@ -40,7 +40,7 @@ npm run lint       # oxlint
 - `src/pages/Seance.tsx` (démarrage ou séance en cours), `SeanceEnCours.tsx` (saisie, sauvegarde continue, Wake Lock), `SeanceResume.tsx` (`/seance/resume/:id`) ; `Accueil.tsx` (prochaine séance, reprise, semaine)
 - `src/pages/Progres.tsx` (`?vue=corps|exercices|historique` : poids + moyenne 7 j, mensurations, liste des exercices, historique) ; détail d'une séance passée = `SeanceResume` sur `/progres/seance/:id` (avec suppression) ; `components/TimeChart.tsx` (Recharts, axe X en dates réelles, un seul axe Y) ; `components/ExerciseProgress.tsx` (record, graphiques charge et volume, historique, par matériel) affiché dans la fiche exercice
 - `src/components/ExerciseGuide.tsx` : `ExerciseMedia` (photos départ/fin), `ExerciseSteps` (exécution + vigilance), `ExerciseGuideToggle` (menu déroulant « Comment faire l'exercice » en séance, ouvert/fermé retenu dans localStorage)
-- `src/lib/restTimer.ts` : minuteur global (heure de fin dans localStorage, vibration, bip WebAudio, notification si app en arrière-plan) ; `RestTimerBanner` au-dessus des onglets ; `useWakeLock.ts`
+- `src/lib/restTimer.ts` : minuteur global (heure de fin dans localStorage, vibration seule (pas de son), notification silencieuse si app en arrière-plan) ; `RestTimerBanner` au-dessus des onglets ; `useWakeLock.ts`
 - `src/db/sessions.ts` : démarrer / terminer / abandonner une séance
 - `src/components/ui.tsx` : Chip, Button, IconButton, Label, inputClass (gros éléments tactiles) ; `NumberField` (pavé numérique), `ExercisePicker` (choix dans la banque), `BackButton`
 - `src/db/programs.ts` : opérations programmes/séances (actif unique, dupliquer, supprimer en retirant des programmes)

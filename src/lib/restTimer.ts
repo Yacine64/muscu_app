@@ -61,35 +61,12 @@ function schedule() {
   if (delay > 0 && !state.fired) endTimeout = setTimeout(fire, delay)
 }
 
-// ---------- Fin du repos : vibration, son, notification ----------
+// ---------- Fin du repos : vibration (pas de son), notification silencieuse ----------
 
-let audio: AudioContext | undefined
-
-/** À appeler pendant un appui (geste utilisateur) : sinon le navigateur bloque le son. */
-export function unlockAudio() {
+/** Vibration de fin (repos ou chronomètre). Pas de son, à la demande de l'utilisateur. */
+export function vibrateEnd() {
   try {
-    audio ??= new AudioContext()
-    if (audio.state === 'suspended') void audio.resume()
-  } catch {
-    /* pas de son disponible */
-  }
-}
-
-function beep() {
-  if (!audio) return
-  try {
-    const t0 = audio.currentTime
-    for (let i = 0; i < 3; i++) {
-      const osc = audio.createOscillator()
-      const gain = audio.createGain()
-      osc.frequency.value = 880
-      gain.gain.setValueAtTime(0.0001, t0 + i * 0.35)
-      gain.gain.exponentialRampToValueAtTime(0.5, t0 + i * 0.35 + 0.02)
-      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.35 + 0.25)
-      osc.connect(gain).connect(audio.destination)
-      osc.start(t0 + i * 0.35)
-      osc.stop(t0 + i * 0.35 + 0.3)
-    }
+    navigator.vibrate?.([400, 150, 400, 150, 400])
   } catch {
     /* ignore */
   }
@@ -98,15 +75,10 @@ function beep() {
 function fire() {
   if (!state || state.fired) return
   set({ ...state, fired: true })
-  try {
-    navigator.vibrate?.([400, 150, 400, 150, 400])
-  } catch {
-    /* ignore */
-  }
-  beep()
+  vibrateEnd()
   if (document.visibilityState === 'hidden' && 'Notification' in window && Notification.permission === 'granted') {
     void navigator.serviceWorker?.ready
-      .then((reg) => reg.showNotification('Repos terminé', { body: 'C’est reparti pour la série suivante !', tag: 'repos' }))
+      .then((reg) => reg.showNotification('Repos terminé', { body: 'C’est reparti pour la série suivante !', tag: 'repos', silent: true }))
       .catch(() => undefined)
   }
 }
@@ -122,7 +94,6 @@ export async function askNotificationPermission(): Promise<NotificationPermissio
 
 export const restTimer = {
   start(seconds: number) {
-    unlockAudio()
     if (seconds <= 0) return set(null)
     now = Date.now()
     set(startTimer(seconds, now))
