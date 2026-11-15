@@ -77,6 +77,7 @@ function HomeContent() {
         </section>
       ) : next ? (
         <section className="rounded-3xl bg-neutral-900 p-5">
+          <Link to={`/seance/apercu/${next.id}`} className="-m-2 block rounded-2xl p-2 active:bg-neutral-800" aria-label={`Voir la séance ${next.name}`}>
           <p className="text-sm uppercase tracking-wide text-neutral-400">Prochaine séance</p>
           <h2 className="mt-1 text-2xl font-bold">{next.name}</h2>
           <ul className="mt-3 space-y-1 text-neutral-300">
@@ -89,6 +90,8 @@ function HomeContent() {
               </li>
             ))}
           </ul>
+            <span className="mt-2 block text-sm text-lime-400">Voir le détail ›</span>
+          </Link>
           <Button
             className="mt-4 w-full"
             onClick={async () => {

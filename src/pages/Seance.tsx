@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom'
+import BackButton from '../components/BackButton'
 import PageHeader from '../components/PageHeader'
 import { Button } from '../components/ui'
 import { db } from '../db/db'
@@ -36,7 +37,7 @@ export default function Seance() {
   return <StartScreen {...data} />
 }
 
-function StartScreen({
+export function StartScreen({
   sessions,
   templates,
   programs,
@@ -46,6 +47,7 @@ function StartScreen({
   programs: import('../db/types').Program[]
 }) {
   const navigate = useNavigate()
+  const hasActive = sessions.some((s) => !s.endedAt)
   const program = programs.find((p) => p.isActive)
   const next = nextTemplateId(program, sessions)
   const inProgram = new Set(program?.templateIds ?? [])
@@ -61,13 +63,14 @@ function StartScreen({
 
   return (
     <>
-      <PageHeader title="Démarrer une séance" />
+      <PageHeader title={hasActive ? 'Autres séances' : 'Démarrer une séance'} action={hasActive ? <BackButton /> : undefined} />
+      <p className="mb-3 px-4 text-neutral-400">Touche une séance pour voir son contenu avant de la démarrer.</p>
       <ul className="space-y-2 px-4">
         {ordered.map((t) => (
           <li key={t.id}>
             <button
               type="button"
-              onClick={() => start(t.id)}
+              onClick={() => navigate(`/seance/apercu/${t.id}`)}
               className={`flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-4 text-left ${
                 t.id === next ? 'bg-lime-400 text-neutral-950 active:bg-lime-300' : 'bg-neutral-900 active:bg-neutral-800'
               }`}
@@ -79,16 +82,28 @@ function StartScreen({
                   {t.exercises.length} exercice(s)
                 </span>
               </span>
-              <span className="text-xl font-bold">▶</span>
+              <span className="text-2xl">›</span>
             </button>
           </li>
         ))}
       </ul>
-      <div className="mt-4 px-4">
-        <Button variant="secondary" className="w-full" onClick={() => start()}>
-          Séance libre
-        </Button>
-      </div>
+      {!hasActive && (
+        <div className="mt-4 px-4">
+          <Button variant="secondary" className="w-full" onClick={() => start()}>
+            Séance libre
+          </Button>
+        </div>
+      )}
     </>
   )
+}
+
+/** Liste des séances en aperçu, accessible même pendant une séance en cours. */
+export function AutresSeances() {
+  const data = useLiveQuery(async () => {
+    const [sessions, templates, programs] = await Promise.all([db.sessions.toArray(), db.templates.toArray(), db.programs.toArray()])
+    return { sessions, templates, programs }
+  })
+  if (!data) return null
+  return <StartScreen {...data} />
 }

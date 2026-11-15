@@ -240,6 +240,12 @@ export default function SeanceEnCours({
         </div>
       )}
 
+      <div className="mt-6 px-4">
+        <Button variant="secondary" className="w-full" onClick={() => navigate('/seance/autres')}>
+          Voir les autres séances (aperçu)
+        </Button>
+      </div>
+
       <div className="mt-6 px-4 text-center">
         <button type="button" className="min-h-11 text-red-300 underline" onClick={() => setConfirm('abandon')}>
           Abandonner la séance

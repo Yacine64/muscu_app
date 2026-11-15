@@ -44,7 +44,7 @@ export default function Programmes() {
                 return (
                   <li key={tid}>
                     <Link
-                      to={`/programmes/seance/${tid}`}
+                      to={`/seance/apercu/${tid}?depuis=programmes`}
                       className="flex items-center justify-between rounded-xl bg-neutral-800 px-4 py-3 active:bg-neutral-700"
                     >
                       <span>
@@ -71,7 +71,7 @@ export default function Programmes() {
             {orphans.map((t) => (
               <li key={t.id}>
                 <Link
-                  to={`/programmes/seance/${t.id}`}
+                  to={`/seance/apercu/${t.id}?depuis=programmes`}
                   className="flex items-center justify-between rounded-xl bg-neutral-900 px-4 py-3 active:bg-neutral-800"
                 >
                   <span>
