@@ -147,11 +147,15 @@ export function nextTemplateId(program: Program | undefined, sessions: WorkoutSe
   return program.templateIds[(i + 1) % program.templateIds.length]
 }
 
-/** Volume d'une entrée : charge × répétitions des séries validées ; × 2 pour un exercice « par bras » (les deux bras travaillent). */
+/**
+ * Volume d'une entrée : charge × répétitions des séries validées.
+ * × 2 aux haltères (la charge saisie est celle d'un seul haltère) et pour un exercice « par bras »
+ * (les deux bras travaillent) — jamais × 4 (rowing un bras : un haltère, deux bras).
+ */
 export function entryVolume(e: SessionEntry): number {
   if (e.target?.isTimed) return 0
   const v = e.sets.filter((x) => x.done).reduce((a, x) => a + x.weightKg * x.reps, 0)
-  return roundKg(e.target?.perSide ? v * 2 : v)
+  return roundKg(e.target?.perSide || e.equipment === 'halteres' ? v * 2 : v)
 }
 
 /** Volume = somme des volumes des exercices (hors exercices chronométrés). */

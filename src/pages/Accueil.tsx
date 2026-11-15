@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import { Button } from '../components/ui'
+import { usePendingDumbbellReview } from './VerifHalteres'
 import { db } from '../db/db'
 import { startSession } from '../db/sessions'
 import { useLiveQuery } from '../db/useLiveQuery'
@@ -33,6 +34,7 @@ export default function Accueil() {
 
 function HomeContent() {
   const navigate = useNavigate()
+  const pendingDumbbells = usePendingDumbbellReview()
   const data = useLiveQuery(async () => {
     const [sessions, templates, programs, exercises, weights] = await Promise.all([
       db.sessions.toArray(),
@@ -56,6 +58,15 @@ function HomeContent() {
 
   return (
     <div className="space-y-4 px-4">
+      {pendingDumbbells > 0 && (
+        <Link to="/reglages/halteres" className="block rounded-2xl border border-amber-700 bg-amber-950/30 p-4 active:bg-amber-950/50">
+          <span className="block font-semibold text-amber-200">⚠ Charges aux haltères à vérifier</span>
+          <span className="text-neutral-300">
+            La charge est maintenant celle d’un seul haltère. Vérifie tes anciennes séances ({pendingDumbbells} exercice
+            {pendingDumbbells > 1 ? 's' : ''}) ›
+          </span>
+        </Link>
+      )}
       {active ? (
         <section className="rounded-3xl border border-lime-700 bg-lime-950/40 p-5">
           <p className="text-sm uppercase tracking-wide text-lime-300">Séance en cours</p>

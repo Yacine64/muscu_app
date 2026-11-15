@@ -7,6 +7,7 @@ import { Button, Chip } from '../components/ui'
 import { db } from '../db/db'
 import { abandonSession, finishSession } from '../db/sessions'
 import type { Exercise, SessionEntry, SessionSet, Settings, WorkoutSession } from '../db/types'
+import { kgUnit } from '../lib/dumbbells'
 import { EQUIPMENT_LABELS } from '../lib/equipment'
 import { formatLine, formatRest, newLine } from '../lib/programs'
 import { askNotificationPermission, restTimer } from '../lib/restTimer'
@@ -354,7 +355,7 @@ function ExerciseCard({
           <p className="flex-1 text-lime-200">
             {suggestion.kind === 'weight' && (
               <>
-                ↑ Tu as tout réussi : essaie <strong>{formatKg(suggestion.weightKg)} kg</strong>
+                ↑ Tu as tout réussi : essaie <strong>{formatKg(suggestion.weightKg)} {kgUnit(entry.equipment)}</strong>
                 {exercise?.assisted ? ' d’assistance' : ''} ({suggestion.increment > 0 ? '+' : '−'}
                 {formatKg(Math.abs(suggestion.increment))})
               </>
@@ -385,7 +386,7 @@ function ExerciseCard({
             }`}
           >
             <span className="pb-4 text-center text-lg font-bold text-neutral-400">{i + 1}</span>
-            {!timed && <NumberField big decimal label={target.perSide ? 'kg / haltère' : 'kg'} value={s.weightKg} onChange={(n) => setSet(i, { weightKg: n })} />}
+            {!timed && <NumberField big decimal label={kgUnit(entry.equipment)} value={s.weightKg} onChange={(n) => setSet(i, { weightKg: n })} />}
             {timed ? (
               <NumberField big label="secondes" value={s.durationSec ?? 0} onChange={(n) => setSet(i, { durationSec: n })} />
             ) : (

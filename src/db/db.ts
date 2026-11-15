@@ -9,7 +9,7 @@ import type { BodyWeight, Exercise, Measurement, Program, Settings, WorkoutSessi
  * Pour changer le schéma plus tard (ex. alimentation), ajouter un `this.version(2).stores({...})`
  * sans modifier la version 1 : Dexie migre les données existantes sans rien perdre.
  */
-export const SCHEMA_VERSION = 5
+export const SCHEMA_VERSION = 6
 
 export class MuscuDB extends Dexie {
   exercises!: EntityTable<Exercise, 'id'>
@@ -85,6 +85,19 @@ export class MuscuDB extends Dexie {
         await tx.table('templates').bulkPut(r.templates)
         await tx.table('sessions').bulkPut(r.sessions)
       })
+
+    // v6 : la charge aux haltères devient le poids d'UN haltère. On note la date du changement :
+    // les séances d'avant seront proposées à la vérification (rien n'est converti automatiquement).
+    this.version(6)
+      .stores({})
+      .upgrade((tx) =>
+        tx
+          .table('settings')
+          .toCollection()
+          .modify((s: Settings) => {
+            s.dumbbellPerUnitSince ??= new Date().toISOString()
+          }),
+      )
 
     // Exécuté une seule fois, à la création de la base sur le téléphone.
     this.on('populate', (tx) => {

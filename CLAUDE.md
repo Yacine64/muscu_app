@@ -45,8 +45,8 @@ npm run lint       # oxlint
 - `src/components/ui.tsx` : Chip, Button, IconButton, Label, inputClass (gros éléments tactiles) ; `NumberField` (pavé numérique), `ExercisePicker` (choix dans la banque), `BackButton`
 - `src/db/programs.ts` : opérations programmes/séances (actif unique, dupliquer, supprimer en retirant des programmes)
 - `src/data/exercises.json` : 31 exercices pré-chargés (nom, muscles, matériel) ; `src/data/exerciseDetails.json` : leurs fiches (consignes, `warnings`, image, source), fournies par l'utilisateur, rapprochées par nom (`lib/exerciseDetails.ts`) ; images dans `public/media/exercises/<nom>/0.jpg` (départ) et `1.jpg` (fin) (free-exercise-db, Unlicense, réduites à 640 px, mises en cache hors ligne)
-- `src/db/` : `types.ts` (modèle), `db.ts` (Dexie, schéma v5 + pré-chargement au `populate`), `seed.ts` (exercices, programme A/B/C, réglages par défaut), `useLiveQuery.ts` (hook maison, pas de dexie-react-hooks)
-- `src/lib/` : logique pure et testée (`text`, `equipment`, `exerciseFilter`, `importExercises`, `programs`, `session`, `timer`, `progress`, `exerciseDetails`, `migrations`) ; tests dans `*.test.ts`
+- `src/db/` : `types.ts` (modèle), `db.ts` (Dexie, schéma v6 + pré-chargement au `populate`), `seed.ts` (exercices, programme A/B/C, réglages par défaut), `useLiveQuery.ts` (hook maison, pas de dexie-react-hooks)
+- `src/lib/` : logique pure et testée (`text`, `equipment`, `exerciseFilter`, `importExercises`, `programs`, `session`, `timer`, `progress`, `exerciseDetails`, `migrations`, `dumbbells`) ; tests dans `*.test.ts`
 - `public/` : icônes PWA, générées depuis `icon-source/icon.svg` avec `rsvg-convert`
 
 ## Fonctionnalités V1 (6 modules + réglages)
@@ -81,6 +81,7 @@ Unités : kg et cm. Ids : UUID. Dates : ISO.
 - **Corrections du 14/11** (migration v5, `lib/migrations.ts`, ne touche que ce qui est resté d'origine) : 10 exercices ajoutés (Leg curl assis, Hip thrust, Leg extension, Adducteurs, Abducteurs, Hyperextensions, Tractions assistées [assistance], Oiseau à la machine, Rameur, SkiErg [sans photo]) ; Développé couché : barre, machine ou haltères ; Séance B : Leg curl → Leg curl assis ; Séance C : Développé incliné → Développé incliné aux haltères (4 × 8–10, 2 min ; aussi en A en 3 × 10–12, historique commun).
 - **Par bras** (`perSide` sur la ligne de séance modèle, copié dans `entries[].target`) : affiché « 10 / bras », charge = un haltère, **volume × 2** (aussi pour les séances passées de rowing un bras).
 - **Remplacements proposés** (`alternativeIds` sur la ligne, copié dans la séance) : bouton « Remplacer par : … » tant qu'aucune série n'est validée. Face pull → Oiseau à la machine ; Dips assistés → Pompes. Le remplaçant garde l'objectif mais pas « par bras », et propose de revenir à l'exercice d'origine.
+- **Poids par haltère** (retours du 15/11) : aux haltères, la charge saisie, affichée (« kg / haltère »), les records et graphiques = poids d'**un** haltère. Volume × 2 aux haltères et × 2 pour `perSide`, jamais × 4. Migration v6 : `settings.dumbbellPerUnitSince` ; les séances d'avant sont proposées à la vérification (`/reglages/halteres`, bandeau sur l'accueil) : par exercice, « diviser par 2 » ou « laisser » (`settings.dumbbellReview`). Rien n'est converti sans confirmation.
 - **Recherche** : chaque mot tapé doit apparaître dans le nom, dans n'importe quel ordre (« tirage large »).
 
 ## Hors V1 (à ne pas développer, mais ne pas bloquer)

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { db } from '../db/db'
 import type { Exercise } from '../db/types'
 import { useLiveQuery } from '../db/useLiveQuery'
+import { kgUnit } from '../lib/dumbbells'
 import { EQUIPMENT_LABELS } from '../lib/equipment'
 import { equipmentsUsed, exerciseSeries, personalRecord } from '../lib/progress'
 import { formatKg } from '../lib/session'
@@ -45,7 +46,7 @@ export default function ExerciseProgress({ exercise }: { exercise: Exercise }) {
         <div className="rounded-2xl border border-lime-700 bg-lime-950/40 p-4">
           <span className="block text-sm uppercase tracking-wide text-lime-300">Record{assisted ? ' (moins d’assistance)' : ''}</span>
           <span className="text-3xl font-bold">
-            {timed ? `${record.durationSec} s` : `${formatKg(record.weightKg)} kg × ${record.reps}`}
+            {timed ? `${record.durationSec} s` : `${formatKg(record.weightKg)} ${kgUnit(equipment)} × ${record.reps}`}
           </span>
           <span className="block text-sm text-neutral-400">le {dateFr(record.date)}</span>
         </div>
@@ -53,14 +54,14 @@ export default function ExerciseProgress({ exercise }: { exercise: Exercise }) {
 
       <section className="rounded-2xl bg-neutral-900 p-4">
         <h3 className="mb-2 font-semibold">
-          {timed ? 'Meilleure durée (s)' : assisted ? 'Assistance la plus faible (kg)' : 'Charge max (kg)'}
+          {timed ? 'Meilleure durée (s)' : assisted ? 'Assistance la plus faible (kg)' : `Charge max (${kgUnit(equipment)})`}
         </h3>
-        <TimeChart data={data} series={[{ key: 'best', name: timed ? 'Durée' : 'Charge', color: LIME }]} unit={timed ? 's' : 'kg'} />
+        <TimeChart data={data} series={[{ key: 'best', name: timed ? 'Durée' : 'Charge', color: LIME }]} unit={timed ? 's' : kgUnit(equipment)} />
       </section>
 
       {!timed && !assisted && (
         <section className="rounded-2xl bg-neutral-900 p-4">
-          <h3 className="mb-2 font-semibold">Volume (charge × répétitions, kg)</h3>
+          <h3 className="mb-2 font-semibold">Volume (charge × répétitions, kg{equipment === 'halteres' ? ', 2 haltères' : ''})</h3>
           <TimeChart data={data} series={[{ key: 'volume', name: 'Volume', color: LIME }]} unit="kg" />
         </section>
       )}

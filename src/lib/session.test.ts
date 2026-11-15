@@ -144,7 +144,7 @@ describe('fin de séance', () => {
   ])
 
   it('calcule le volume (séries validées, hors chrono)', () => {
-    expect(sessionVolume(cur)).toBe(62.5 * 8 + 8 * 12)
+    expect(sessionVolume(cur)).toBe(62.5 * 8 + 8 * 12 * 2) // élévations aux haltères : 2 haltères
   })
 
   it('détecte les records battus (pas la première fois)', () => {

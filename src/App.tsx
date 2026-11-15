@@ -12,6 +12,7 @@ import ExerciceFiche from './pages/ExerciceFiche'
 import ExerciceForm from './pages/ExerciceForm'
 import Progres from './pages/Progres'
 import Reglages from './pages/Reglages'
+import VerifHalteres from './pages/VerifHalteres'
 
 export default function App() {
   return (
@@ -31,6 +32,7 @@ export default function App() {
           <Route path="/progres" element={<Progres />} />
           <Route path="/progres/seance/:id" element={<SeanceResume />} />
           <Route path="/reglages" element={<Reglages />} />
+          <Route path="/reglages/halteres" element={<VerifHalteres />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

@@ -99,4 +99,8 @@ export interface Settings {
   incrementDumbbellKg: number
   measurementTypes: string[]
   lastBackupAt?: string
+  // Depuis cette date, la charge aux haltères = poids d'UN haltère. Les séances d'avant sont à vérifier.
+  dumbbellPerUnitSince?: string
+  // Choix de l'utilisateur pour les anciennes séances, par exercice : divisées par 2 ou laissées telles quelles.
+  dumbbellReview?: Record<string, 'halved' | 'kept'>
 }

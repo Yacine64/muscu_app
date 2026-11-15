@@ -68,7 +68,7 @@ describe('par bras : volume des deux bras', () => {
     ],
   }
   it('compte le volume × 2, la charge reste celle d’un haltère', () => {
-    expect(sessionVolume(s)).toBe(400 + 100)
+    expect(sessionVolume(s)).toBe(400 + 200) // rowing × 2 (par bras), curl × 2 (2 haltères)
     const p = exerciseSeries([s], 'row', 'halteres')[0]
     expect(p.volume).toBe(400)
     expect(p.bestKg).toBe(20)
