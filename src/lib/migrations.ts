@@ -69,3 +69,34 @@ export function migrateV5(
 
   return { added, exercises, templates, sessions }
 }
+
+/**
+ * Mise à jour v8 (retours du 18/11) : « Pec deck » devient un remplacement proposé pour
+ * « Écartés à la poulie », dans les séances modèles et dans une séance en cours.
+ * On ajoute à la liste existante sans rien retirer ; rien ne change si c'est déjà fait.
+ */
+export function migrateV8(data: { exercises: Exercise[]; templates: WorkoutTemplate[]; sessions: WorkoutSession[] }) {
+  const key = (name: string) => normalize(name)
+  const find = (name: string) =>
+    data.exercises.find((e) => key(e.name) === key(name) && !e.isCustom) ?? data.exercises.find((e) => key(e.name) === key(name))
+  const flyes = find('Écartés à la poulie')?.id
+  const pecDeck = find('Pec deck')?.id
+  if (!flyes || !pecDeck) return { templates: data.templates, sessions: data.sessions }
+  const add = (ids: string[] | undefined) => (ids?.includes(pecDeck) ? ids : [...(ids ?? []), pecDeck])
+
+  const templates = data.templates.map((t) => ({
+    ...t,
+    exercises: t.exercises.map((l) => (l.exerciseId === flyes ? { ...l, alternativeIds: add(l.alternativeIds) } : l)),
+  }))
+  const sessions = data.sessions.map((s) =>
+    s.endedAt
+      ? s
+      : {
+          ...s,
+          entries: s.entries.map((e) =>
+            e.exerciseId === flyes && e.target ? { ...e, target: { ...e.target, alternativeIds: add(e.target.alternativeIds) } } : e,
+          ),
+        },
+  )
+  return { templates, sessions }
+}

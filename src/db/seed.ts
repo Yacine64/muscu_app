@@ -14,7 +14,7 @@ const PROGRAM: { name: string; lines: Line[] }[] = [
     lines: [
       ['Développé couché', 4, 8, 10, 120],
       ['Développé incliné aux haltères', 3, 10, 12, 90],
-      ['Écartés à la poulie', 3, 12, 15, 60],
+      ['Écartés à la poulie', 3, 12, 15, 60, { alternatives: ['Pec deck'] }],
       ['Développé épaules', 3, 10, 12, 90],
       ['Élévations latérales', 3, 12, 15, 60],
       ['Extensions triceps à la poulie', 3, 12, 12, 60],

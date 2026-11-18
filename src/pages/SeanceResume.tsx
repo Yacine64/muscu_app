@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import BackButton from '../components/BackButton'
+import ExercisePicker from '../components/ExercisePicker'
 import { Button } from '../components/ui'
 import { deleteSession } from '../db/sessions'
 import PageHeader from '../components/PageHeader'
 import { db } from '../db/db'
 import { useLiveQuery } from '../db/useLiveQuery'
 import { EQUIPMENT_LABELS } from '../lib/equipment'
-import { durationMinutes, formatKg, recordsBeaten, sessionVolume } from '../lib/session'
+import { changeEntryExercise, durationMinutes, formatKg, recordsBeaten, sessionVolume } from '../lib/session'
 
 export default function SeanceResume() {
   const { id = '' } = useParams()
@@ -15,6 +16,8 @@ export default function SeanceResume() {
   // Même écran pour le résumé de fin de séance et pour le détail depuis l'historique.
   const fromHistory = useLocation().pathname.startsWith('/progres')
   const [confirmDelete, setConfirmDelete] = useState(false)
+  // Correction après coup : l'exercice d'une ligne (ex. écartés saisis alors que c'était le pec deck).
+  const [changing, setChanging] = useState<number | null>(null)
   const data = useLiveQuery(async () => {
     const [session, sessions, exercises] = await Promise.all([db.sessions.get(id), db.sessions.toArray(), db.exercises.toArray()])
     return { session, sessions, exercises }
@@ -77,9 +80,13 @@ export default function SeanceResume() {
             {s.entries.map((e, i) => (
               <li key={i} className="rounded-2xl bg-neutral-900 p-3">
                 <span className="block font-semibold">{name(e.exerciseId)}</span>
-                <span className="text-neutral-400">
+                <span className="block text-neutral-400">
                   {e.sets.map((x) => (e.target?.isTimed ? `${x.durationSec ?? 0} s` : `${formatKg(x.weightKg)} × ${x.reps}`)).join(' · ')}
+                  {!e.target?.isTimed && e.equipment === 'halteres' ? ' (kg / haltère)' : ''}
                 </span>
+                <button type="button" className="mt-1 min-h-11 text-lime-400 underline" onClick={() => setChanging(i)}>
+                  Changer d’exercice
+                </button>
               </li>
             ))}
           </ul>
@@ -118,6 +125,16 @@ export default function SeanceResume() {
           </div>
         )}
       </div>
+      {changing !== null && (
+        <ExercisePicker
+          title={`Remplacer « ${name(s.entries[changing]?.exerciseId ?? '')} » par…`}
+          onClose={() => setChanging(null)}
+          onPick={async (ex) => {
+            await db.sessions.put(changeEntryExercise(s, changing, ex))
+            setChanging(null)
+          }}
+        />
+      )}
     </>
   )
 }

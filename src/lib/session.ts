@@ -269,3 +269,19 @@ export function replaceEntry(
     ? { entries: [...before, { ...entry, sets: doneSets }, built, ...after], index: index + 1 }
     : { entries: [...before, built, ...after], index }
 }
+
+/**
+ * Corrige l'exercice d'une séance déjà faite (ex. « Écartés à la poulie » saisis alors que c'était
+ * le « Pec deck »). Les séries (charges, reps) sont gardées ; le matériel suit le nouvel exercice
+ * (le même s'il est possible, sinon celui par défaut). L'historique et les records suivent l'exercice.
+ */
+export function changeEntryExercise(s: WorkoutSession, entryIndex: number, ex: Pick<Exercise, 'id' | 'equipment'>): WorkoutSession {
+  return {
+    ...s,
+    entries: s.entries.map((e, i) =>
+      i === entryIndex
+        ? { ...e, exerciseId: ex.id, equipment: ex.equipment.includes(e.equipment) ? e.equipment : defaultEquipment(ex.equipment) }
+        : e,
+    ),
+  }
+}
