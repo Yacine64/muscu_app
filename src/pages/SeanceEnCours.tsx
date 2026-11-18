@@ -304,11 +304,6 @@ export default function SeanceEnCours({
   )
 }
 
-function firstUndone(entry: SessionEntry): number {
-  const i = entry.sets.findIndex((s) => !s.done)
-  return i === -1 ? -1 : i
-}
-
 function ExerciseCard({
   entry,
   exercise,
@@ -340,19 +335,9 @@ function ExerciseCard({
 }) {
   const timed = !!entry.target?.isTimed
   const target = entry.target ?? targetFromLine(newLine(entry.exerciseId, 90))
-  // Série affichée en grand : celle qu'on a touchée dans la liste, sinon la première non validée.
-  const [picked, setPicked] = useState<number | null>(null)
-  const current = picked !== null && picked < entry.sets.length ? picked : firstUndone(entry)
-  const set = current >= 0 ? entry.sets[current] : undefined
   const setSet = (i: number, patch: Partial<SessionSet>) => onChange({ ...entry, sets: entry.sets.map((s, j) => (j === i ? { ...s, ...patch } : s)) })
   const unit = kgUnit(entry.equipment)
   const fmtSet = (s: SessionSet) => (timed ? `${s.durationSec ?? 0} s` : `${formatKg(s.weightKg)} × ${s.reps}`)
-
-  function validateCurrent() {
-    if (current < 0) return
-    onValidate(current)
-    setPicked(null) // passe à la série suivante
-  }
 
   function applySuggestion() {
     if (!suggestion || suggestion.kind === 'bodyweight') return
@@ -390,78 +375,66 @@ function ExerciseCard({
         </div>
       )}
 
-      {/* Série en cours, en grand, dans la moitié haute de l'écran */}
-      {set ? (
-        <div className={`mt-2 rounded-2xl p-2 ${set.done ? 'bg-lime-950/50' : 'bg-neutral-800'}`}>
-          {timed && !set.done ? (
-            <TimedSet
-              key={`chrono-${current}`}
-              chronoKey={`${chronoKey}-${current}`}
-              targetSec={set.durationSec ?? target.repsMin}
-              setNumber={current + 1}
-              setCount={entry.sets.length}
-              onDone={(sec) => {
-                onValidate(current, { durationSec: sec })
-                setPicked(null)
-              }}
-              onTargetChange={(n) => setSet(current, { durationSec: n })}
-            />
-          ) : (
-            <>
-          <div className={`grid gap-2 ${timed ? 'grid-cols-1' : 'grid-cols-2'}`}>
-            {!timed && (
-              <NumberField key={`kg-${current}-${entry.equipment}`} big decimal label={unit} value={set.weightKg} onChange={(n) => setSet(current, { weightKg: n })} />
-            )}
-            {timed ? (
-              <NumberField key={`s-${current}`} big label="secondes tenues" value={set.durationSec ?? 0} onChange={(n) => setSet(current, { durationSec: n })} />
-            ) : (
-              <NumberField key={`r-${current}`} big label={target.perSide ? 'reps / bras' : 'reps'} value={set.reps} onChange={(n) => setSet(current, { reps: n })} />
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={validateCurrent}
-            aria-label={set.done ? `Annuler la série ${current + 1}` : `Valider la série ${current + 1}`}
-            className={`mt-2 h-16 w-full rounded-2xl text-2xl font-bold ${
-              set.done ? 'bg-neutral-700 text-neutral-200 active:bg-neutral-600' : 'bg-lime-400 text-neutral-950 active:bg-lime-300'
-            }`}
+      {/* Toutes les séries l'une sous l'autre : vue d'ensemble, ✓ valide et lance le repos. */}
+      <ol className="mt-2 space-y-2">
+        {entry.sets.map((s, i) => (
+          <li
+            key={`${i}-${entry.equipment}`}
+            className={`rounded-2xl p-2 ${s.done ? 'bg-lime-950/60 ring-1 ring-lime-800' : 'bg-neutral-800/70'}`}
           >
-            {set.done ? `Annuler la validation (série ${current + 1})` : `✓ Valider la série ${current + 1} / ${entry.sets.length}`}
-          </button>
-            </>
-          )}
-        </div>
-      ) : (
-        allDone && (
-          <div className="mt-2 rounded-2xl bg-lime-950/50 p-3">
-            <p className="mb-2 text-lg font-semibold text-lime-200">✓ Toutes les séries sont faites</p>
-            <button type="button" onClick={onNext} className="h-20 w-full rounded-2xl bg-lime-400 text-2xl font-bold text-neutral-950 active:bg-lime-300">
-              {nextLabel}
-            </button>
-          </div>
-        )
-      )}
+            {timed ? (
+              <div className="flex items-start gap-2">
+                <span className="w-7 shrink-0 pt-3 text-center text-lg font-bold text-neutral-400">{i + 1}</span>
+                <div className="min-w-0 flex-1">
+                  {s.done ? (
+                    <div className="flex items-center gap-2">
+                      <span className="flex-1 text-3xl font-semibold tabular-nums">{s.durationSec ?? 0} s</span>
+                      <span className="text-lime-300">faite</span>
+                      <button
+                        type="button"
+                        onClick={() => onValidate(i)}
+                        aria-label={`Annuler la série ${i + 1}`}
+                        className="h-14 w-16 rounded-2xl bg-lime-400 text-3xl font-bold text-neutral-950"
+                      >
+                        ✓
+                      </button>
+                    </div>
+                  ) : (
+                    <TimedSet
+                      chronoKey={`${chronoKey}-${i}`}
+                      targetSec={s.durationSec ?? target.repsMin}
+                      setNumber={i + 1}
+                      onDone={(sec) => onValidate(i, { durationSec: sec })}
+                      onTargetChange={(n) => setSet(i, { durationSec: n })}
+                    />
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-[1.75rem_1fr_1fr_4rem] items-end gap-2">
+                <span className="pb-4 text-center text-lg font-bold text-neutral-400">{i + 1}</span>
+                <NumberField big decimal label={unit} value={s.weightKg} onChange={(n) => setSet(i, { weightKg: n })} />
+                <NumberField big label={target.perSide ? 'reps / bras' : 'reps'} value={s.reps} onChange={(n) => setSet(i, { reps: n })} />
+                <button
+                  type="button"
+                  onClick={() => onValidate(i)}
+                  aria-label={s.done ? `Annuler la série ${i + 1}` : `Valider la série ${i + 1}`}
+                  className={`h-16 rounded-2xl text-3xl font-bold ${
+                    s.done ? 'bg-lime-400 text-neutral-950' : 'bg-neutral-600 text-neutral-100 active:bg-neutral-500'
+                  }`}
+                >
+                  ✓
+                </button>
+              </div>
+            )}
+          </li>
+        ))}
+      </ol>
 
-      {/* Toutes les séries, en petit : toucher une série l'affiche en grand pour la corriger */}
-      {entry.sets.length > 0 && (
-        <ol className="mt-2 flex flex-wrap gap-2">
-          {entry.sets.map((s, i) => (
-            <li key={`${i}-${entry.equipment}`}>
-              <button
-                type="button"
-                onClick={() => setPicked(i)}
-                aria-label={`Série ${i + 1}`}
-                className={`min-h-11 rounded-xl px-3 text-base tabular-nums ${i === current ? 'ring-2 ring-lime-400' : ''} ${
-                  s.done ? 'bg-lime-900/70 text-lime-100' : 'bg-neutral-800 text-neutral-300'
-                }`}
-              >
-                <span className="mr-1 text-neutral-400">{i + 1}.</span>
-                {fmtSet(s)}
-                {s.done && ' ✓'}
-              </button>
-            </li>
-          ))}
-        </ol>
+      {allDone && (
+        <button type="button" onClick={onNext} className="mt-2 h-16 w-full rounded-2xl bg-lime-400 text-2xl font-bold text-neutral-950 active:bg-lime-300">
+          {nextLabel}
+        </button>
       )}
 
       <p className="mt-3 rounded-xl bg-neutral-800/60 px-3 py-2 text-neutral-200">
@@ -535,10 +508,7 @@ function ExerciseCard({
         <Button
           variant="secondary"
           disabled={entry.sets.length === 0}
-          onClick={() => {
-            setPicked(null)
-            onChange({ ...entry, sets: entry.sets.slice(0, -1) })
-          }}
+          onClick={() => onChange({ ...entry, sets: entry.sets.slice(0, -1) })}
         >
           − Série
         </Button>
@@ -555,14 +525,12 @@ function TimedSet({
   chronoKey,
   targetSec,
   setNumber,
-  setCount,
   onDone,
   onTargetChange,
 }: {
   chronoKey: string
   targetSec: number
   setNumber: number
-  setCount: number
   onDone: (sec: number) => void
   onTargetChange: (sec: number) => void
 }) {
@@ -573,14 +541,21 @@ function TimedSet({
 
   if (manual) {
     return (
-      <div className="space-y-2">
-        <NumberField big label="secondes tenues" value={manualSec} onChange={setManualSec} />
-        <div className="grid grid-cols-2 gap-2">
-          <Button variant="secondary" onClick={() => setManual(false)}>
-            Annuler
-          </Button>
-          <Button onClick={() => onDone(Math.max(0, Math.round(manualSec)))}>✓ Valider</Button>
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1">
+          <NumberField big label="secondes tenues" value={manualSec} onChange={setManualSec} />
         </div>
+        <button type="button" onClick={() => setManual(false)} className="h-16 rounded-2xl bg-neutral-700 px-3">
+          Annuler
+        </button>
+        <button
+          type="button"
+          onClick={() => onDone(Math.max(0, Math.round(manualSec)))}
+          aria-label={`Valider la série ${setNumber}`}
+          className="h-16 w-16 rounded-2xl bg-lime-400 text-3xl font-bold text-neutral-950"
+        >
+          ✓
+        </button>
       </div>
     )
   }
@@ -588,45 +563,48 @@ function TimedSet({
   if (running) {
     return (
       <div>
-        <p className="text-center text-sm font-semibold uppercase tracking-wide text-neutral-300">
-          Série {setNumber} / {setCount} · objectif {chrono.targetSec} s
-        </p>
-        <p className={`text-center text-7xl font-bold tabular-nums ${status.reached ? 'text-lime-400' : ''}`} aria-live="polite">
-          {status.reached ? `+${formatClock(status.over)}` : formatClock(status.remaining)}
-        </p>
-        <p className="mb-2 text-center text-neutral-400">{status.reached ? `Objectif atteint ! Tenu : ${status.elapsed} s` : `Tenu : ${status.elapsed} s`}</p>
-        <button
-          type="button"
-          onClick={() => onDone(stopwatch.stop())}
-          className="h-16 w-full rounded-2xl bg-red-500 text-2xl font-bold text-white active:bg-red-400"
-        >
-          ■ Arrêter
-        </button>
+        <div className="flex items-center gap-2">
+          <p className="min-w-0 flex-1 leading-none" aria-live="polite">
+            <span className="block text-xs uppercase tracking-wide text-neutral-400">
+              {status.reached ? `Objectif ${chrono.targetSec} s atteint · tenu ${status.elapsed} s` : `Objectif ${chrono.targetSec} s`}
+            </span>
+            <span className={`text-5xl font-bold tabular-nums ${status.reached ? 'text-lime-400' : ''}`}>
+              {status.reached ? `+${formatClock(status.over)}` : formatClock(status.remaining)}
+            </span>
+          </p>
+          <button
+            type="button"
+            onClick={() => onDone(stopwatch.stop())}
+            className="h-16 rounded-2xl bg-red-500 px-4 text-xl font-bold text-white active:bg-red-400"
+          >
+            ■ Arrêter
+          </button>
+        </div>
       </div>
     )
   }
 
   return (
     <div>
-      <div className="mb-2 flex items-end gap-2">
-        <div className="w-32 shrink-0">
+      <div className="flex items-end gap-2">
+        <div className="w-24 shrink-0">
           <NumberField label="objectif (s)" value={targetSec} onChange={onTargetChange} />
         </div>
-        <button type="button" onClick={() => setManual(true)} className="min-h-12 px-2 text-neutral-400 underline">
-          Saisir la durée
+        <button
+          type="button"
+          onClick={() => {
+            restTimer.skip() // le repos est fini quand on démarre
+            if (chrono) stopwatch.cancel()
+            stopwatch.start(chronoKey, targetSec)
+          }}
+          aria-label={`Démarrer le chrono de la série ${setNumber}`}
+          className="h-12 flex-1 rounded-2xl bg-lime-400 text-xl font-bold text-neutral-950 active:bg-lime-300"
+        >
+          ▶ Démarrer
         </button>
       </div>
-      <button
-        type="button"
-        onClick={() => {
-          restTimer.skip() // le repos est fini quand on démarre
-          if (chrono) stopwatch.cancel()
-          stopwatch.start(chronoKey, targetSec)
-        }}
-        aria-label={`Démarrer le chrono de la série ${setNumber}`}
-        className="h-16 w-full rounded-2xl bg-lime-400 text-2xl font-bold text-neutral-950 active:bg-lime-300"
-      >
-        ▶ Démarrer · série {setNumber} / {setCount}
+      <button type="button" onClick={() => setManual(true)} className="mt-1 min-h-9 text-sm text-neutral-400 underline">
+        Saisir la durée à la main
       </button>
     </div>
   )
