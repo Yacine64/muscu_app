@@ -110,17 +110,30 @@ export default function SeanceEnCours({
 
   return (
     <div className="pb-8">
-      {/* En-tête sur une ligne : menu, exercices (1, 2, 3…), terminer. Tout l'utile tient dans la moitié haute. */}
-      <header className="flex items-center gap-2 px-2 py-1.5" style={{ paddingTop: 'max(0.375rem, env(safe-area-inset-top))' }}>
+      {/* En-tête : nom de la séance et « Terminer ». */}
+      <header className="flex items-center gap-3 px-3 pt-2" style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-lg font-bold leading-tight">{session.templateName ?? 'Séance'}</h1>
+          <p className="text-xs text-neutral-400">
+            {minutes} min · {doneCount} série{doneCount > 1 ? 's' : ''} faite{doneCount > 1 ? 's' : ''}
+          </p>
+        </div>
         <button
           type="button"
-          onClick={() => navigate('/')}
-          aria-label="Menu (la séance continue)"
-          className="min-h-11 shrink-0 rounded-full px-2 text-lime-400 active:bg-neutral-800"
+          onClick={() => setConfirm('finish')}
+          className="min-h-11 shrink-0 rounded-full bg-lime-400 px-4 font-semibold text-neutral-950 active:bg-lime-300"
         >
-          ‹ Menu
+          Terminer
         </button>
-        <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
+      </header>
+
+      {/* Bulles d'exercices : elles se partagent toute la largeur, toutes visibles sans défilement. */}
+      {session.entries.length > 0 && (
+        <nav
+          className="grid gap-1.5 px-3 py-2"
+          style={{ gridTemplateColumns: `repeat(${session.entries.length}, minmax(0, 1fr))` }}
+          aria-label="Exercices de la séance"
+        >
           {session.entries.map((e, i) => {
             const all = e.sets.length > 0 && e.sets.every((s) => s.done)
             return (
@@ -129,7 +142,8 @@ export default function SeanceEnCours({
                 type="button"
                 onClick={() => setIndex(i)}
                 aria-label={`Exercice ${i + 1} : ${byId.get(e.exerciseId)?.name ?? ''}`}
-                className={`h-11 min-w-11 shrink-0 rounded-full px-2 text-lg font-semibold ${
+                aria-current={i === index ? 'step' : undefined}
+                className={`h-11 min-w-0 rounded-full text-lg font-semibold ${
                   i === index ? 'bg-lime-400 text-neutral-950' : all ? 'bg-lime-900 text-lime-200' : 'bg-neutral-800 text-neutral-200'
                 }`}
               >
@@ -137,15 +151,8 @@ export default function SeanceEnCours({
               </button>
             )
           })}
-        </div>
-        <button
-          type="button"
-          onClick={() => setConfirm('finish')}
-          className="min-h-11 shrink-0 rounded-full bg-lime-400 px-3 font-semibold text-neutral-950 active:bg-lime-300"
-        >
-          Terminer
-        </button>
-      </header>
+        </nav>
+      )}
 
       {!entry && (
         <div className="mx-4 mt-6 space-y-4 text-center">
@@ -218,12 +225,7 @@ export default function SeanceEnCours({
         </div>
       )}
 
-      <p className="mt-6 px-4 text-neutral-400">
-        <span className="font-semibold text-neutral-200">{session.templateName ?? 'Séance'}</span> · {minutes} min · {doneCount} série
-        {doneCount > 1 ? 's' : ''} faite{doneCount > 1 ? 's' : ''}
-      </p>
-
-      <label className="mt-3 block px-4">
+      <label className="mt-6 block px-4">
         <span className="mb-2 block text-sm font-medium uppercase tracking-wide text-neutral-400">Note</span>
         <textarea
           value={session.note ?? ''}
@@ -246,7 +248,10 @@ export default function SeanceEnCours({
         </Button>
       </div>
 
-      <div className="mt-6 px-4 text-center">
+      <div className="mt-6 flex flex-col items-center gap-2 px-4">
+        <button type="button" className="min-h-11 text-neutral-400 underline" onClick={() => navigate('/')}>
+          Aller à l’accueil (la séance continue)
+        </button>
         <button type="button" className="min-h-11 text-red-300 underline" onClick={() => setConfirm('abandon')}>
           Abandonner la séance
         </button>
