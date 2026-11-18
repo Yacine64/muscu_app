@@ -1,4 +1,4 @@
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import BackButton from '../components/BackButton'
 import PageHeader from '../components/PageHeader'
 import { db } from '../db/db'
@@ -24,7 +24,8 @@ export default function SeanceApercu() {
   const t = data.template
   if (!t) return <PageHeader title="Séance introuvable" action={<BackButton />} />
 
-  const active = data.sessions.find((s) => !s.endedAt)
+  // Une séance est en cours : l'aperçu ne sert qu'avant de démarrer, on affiche l'écran de saisie.
+  if (data.sessions.some((s) => !s.endedAt)) return <Navigate to="/seance" replace />
   const history = data.sessions.filter((s) => s.endedAt)
   const byId = new Map(data.exercises.map((e) => [e.id, e]))
 
@@ -34,27 +35,16 @@ export default function SeanceApercu() {
       <div className="space-y-4 px-4">
         <h1 className="text-2xl font-bold leading-tight">{t.name}</h1>
 
-        {active ? (
-          <div className="space-y-2 rounded-2xl border border-amber-700 bg-amber-950/30 p-4">
-            <p className="text-amber-100">
-              Une séance est déjà en cours ({active.templateName ?? 'Séance'}). Termine-la ou abandonne-la avant d’en démarrer une autre.
-            </p>
-            <Link to="/seance" className="flex min-h-14 items-center justify-center rounded-2xl bg-neutral-800 text-lg font-semibold">
-              Reprendre la séance en cours
-            </Link>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={async () => {
-              await startSession(t.id)
-              navigate('/seance', { replace: true })
-            }}
-            className="h-20 w-full rounded-2xl bg-lime-400 text-2xl font-bold text-neutral-950 active:bg-lime-300"
-          >
-            ▶ Démarrer la séance
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={async () => {
+            await startSession(t.id)
+            navigate('/seance', { replace: true })
+          }}
+          className="h-20 w-full rounded-2xl bg-lime-400 text-2xl font-bold text-neutral-950 active:bg-lime-300"
+        >
+          ▶ Démarrer la séance
+        </button>
 
         {params.get('depuis') === 'programmes' && (
           <Link

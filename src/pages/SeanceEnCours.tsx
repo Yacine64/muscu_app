@@ -242,12 +242,6 @@ export default function SeanceEnCours({
         </div>
       )}
 
-      <div className="mt-6 px-4">
-        <Button variant="secondary" className="w-full" onClick={() => navigate('/seance/autres')}>
-          Voir les autres séances (aperçu)
-        </Button>
-      </div>
-
       <div className="mt-6 flex flex-col items-center gap-2 px-4">
         <button type="button" className="min-h-11 text-neutral-400 underline" onClick={() => navigate('/')}>
           Aller à l’accueil (la séance continue)

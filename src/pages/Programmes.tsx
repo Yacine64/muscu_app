@@ -8,12 +8,14 @@ import { useLiveQuery } from '../db/useLiveQuery'
 export default function Programmes() {
   const navigate = useNavigate()
   const data = useLiveQuery(async () => {
-    const [programs, templates] = await Promise.all([db.programs.toArray(), db.templates.toArray()])
-    return { programs, templates }
+    const [programs, templates, active] = await Promise.all([db.programs.toArray(), db.templates.toArray(), db.sessions.filter((s) => !s.endedAt).count()])
+    return { programs, templates, active: active > 0 }
   })
   if (!data) return null
 
   const byId = new Map(data.templates.map((t) => [t.id, t]))
+  // Pas d'aperçu pendant une séance en cours : on ouvre directement l'éditeur.
+  const openTemplate = (id: string) => (data.active ? `/programmes/seance/${id}` : `/seance/apercu/${id}?depuis=programmes`)
   const used = new Set(data.programs.flatMap((p) => p.templateIds))
   const orphans = data.templates.filter((t) => !used.has(t.id))
   // Programme actif en premier.
@@ -44,7 +46,7 @@ export default function Programmes() {
                 return (
                   <li key={tid}>
                     <Link
-                      to={`/seance/apercu/${tid}?depuis=programmes`}
+                      to={openTemplate(tid)}
                       className="flex items-center justify-between rounded-xl bg-neutral-800 px-4 py-3 active:bg-neutral-700"
                     >
                       <span>
@@ -71,7 +73,7 @@ export default function Programmes() {
             {orphans.map((t) => (
               <li key={t.id}>
                 <Link
-                  to={`/seance/apercu/${t.id}?depuis=programmes`}
+                  to={openTemplate(t.id)}
                   className="flex items-center justify-between rounded-xl bg-neutral-900 px-4 py-3 active:bg-neutral-800"
                 >
                   <span>

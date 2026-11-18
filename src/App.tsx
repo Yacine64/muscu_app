@@ -2,7 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import BottomNav from './components/BottomNav'
 import { useFocusMode } from './lib/focusMode'
 import Accueil from './pages/Accueil'
-import Seance, { AutresSeances } from './pages/Seance'
+import Seance from './pages/Seance'
 import SeanceApercu from './pages/SeanceApercu'
 import SeanceResume from './pages/SeanceResume'
 import RestTimerBanner from './components/RestTimerBanner'
@@ -29,7 +29,6 @@ export default function App() {
           <Route path="/seance" element={<Seance />} />
           <Route path="/seance/resume/:id" element={<SeanceResume />} />
           <Route path="/seance/apercu/:id" element={<SeanceApercu />} />
-          <Route path="/seance/autres" element={<AutresSeances />} />
           <Route path="/programmes" element={<Programmes />} />
           <Route path="/programmes/:id" element={<ProgrammeEdit />} />
           <Route path="/programmes/seance/:id" element={<SeanceModele />} />
