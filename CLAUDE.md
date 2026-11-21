@@ -42,11 +42,12 @@ npm run lint       # oxlint
 - `src/components/ExerciseGuide.tsx` : `ExerciseMedia` (photos départ/fin), `ExerciseSteps` (exécution + vigilance), `ExerciseGuideToggle` (menu déroulant « Comment faire l'exercice », tout en bas de l'écran de séance, replié à chaque exercice)
 - `src/lib/restTimer.ts` : minuteur global (heure de fin dans localStorage, vibration seule (pas de son), notification silencieuse si app en arrière-plan) ; `RestTimerBanner` fixé **en haut** de l'écran (hors zone qui défile) ; `useWakeLock.ts` ; `focusMode.ts` (séance plein écran : barre d'onglets cachée) ; `stopwatch.ts` (chrono des exercices en secondes, départ gardé dans localStorage)
 - `src/db/sessions.ts` : démarrer / terminer / abandonner une séance
+- `src/lib/backup.ts` (pur, testé : construction, lecture/vérification, mise à niveau d'une ancienne sauvegarde, rappel 14 j) ; `src/db/backup.ts` (lecture de toutes les tables, export qui note `lastBackupAt`, import tout-ou-rien, `navigator.storage.persist()` demandé au lancement) ; `pages/Reglages.tsx` (sauvegarde, valeurs par défaut, allure, haltères)
 - `src/components/ui.tsx` : Chip, Button, IconButton, Label, inputClass (gros éléments tactiles) ; `NumberField` (pavé numérique), `ExercisePicker` (choix dans la banque), `BackButton`
 - `src/db/programs.ts` : opérations programmes/séances (actif unique, dupliquer, supprimer en retirant des programmes)
 - `src/data/exercises.json` : 31 exercices pré-chargés (nom, muscles, matériel) ; `src/data/exerciseDetails.json` : leurs fiches (consignes, `warnings`, image, source), fournies par l'utilisateur, rapprochées par nom (`lib/exerciseDetails.ts`) ; images dans `public/media/exercises/<nom>/0.jpg` (départ) et `1.jpg` (fin) (free-exercise-db, Unlicense, réduites à 640 px, mises en cache hors ligne)
 - `src/db/` : `types.ts` (modèle), `db.ts` (Dexie, schéma v8 + pré-chargement au `populate`), `seed.ts` (exercices, programme A/B/C, réglages par défaut), `useLiveQuery.ts` (hook maison, pas de dexie-react-hooks)
-- `src/lib/` : logique pure et testée (`text`, `equipment`, `exerciseFilter`, `importExercises`, `programs`, `session`, `timer`, `progress`, `exerciseDetails`, `migrations`, `dumbbells`, `runs`, `stopwatch`) ; tests dans `*.test.ts`
+- `src/lib/` : logique pure et testée (`text`, `equipment`, `exerciseFilter`, `importExercises`, `programs`, `session`, `timer`, `progress`, `exerciseDetails`, `migrations`, `dumbbells`, `runs`, `stopwatch`, `backup`) ; tests dans `*.test.ts`
 - `public/` : icônes PWA, générées depuis `icon-source/icon.svg` avec `rsvg-convert`
 
 ## Fonctionnalités V1 (6 modules + réglages)
@@ -86,6 +87,7 @@ Unités : kg et cm. Ids : UUID. Dates : ISO.
 - **Chrono des exercices en secondes** (`isTimed`) : pas de champ reps ; dans chaque ligne de série, objectif (s) + bouton « ▶ Démarrer », décompte jusqu'à la cible (= durée prévue de la série, modifiable), vibration à la cible, puis le chrono continue (« +0:16 ») ; « ■ Arrêter » avant ou après enregistre la durée tenue, valide la série et lance le repos. Démarrer coupe le repos en cours. « Saisir la durée » pour taper la valeur à la main.
 - **Aperçu avant de démarrer** : ouvrir une séance (onglet Séance, Programmes, carte de l'accueil) affiche un aperçu en lecture seule (exercices, séries × reps, repos, charges de la dernière fois avec le matériel par défaut) ; rien n'est enregistré avant « ▶ Démarrer la séance ». Le bouton « Démarrer » direct de l'accueil reste. **Pendant une séance en cours, plus aucun aperçu** (retour du 18/11) : toute ouverture d'aperçu renvoie à l'écran de saisie, et dans Programmes un tap ouvre directement l'éditeur. « Séance libre » démarre directement.
 - **Courses** (table `runs`, v7) : « + Ajouter une course » (accueil, onglet Courses) : date (aujourd'hui), durée mm:ss ou h:mm:ss, distance km ; allure calculée ; réglage `settings.paceDisplay` (min/km, km/h, les deux) dans les Réglages ; courses dans l'historique et le résumé de la semaine (« 3 séances · 2 courses ») ; graphiques allure (ou vitesse si km/h) et distance. **À inclure dans l'export / import (étape 6).**
+- **Sauvegarde** : fichier `muscu-sauvegarde-AAAA-MM-JJ.json` = `{ app: 'muscu', schemaVersion, exportedAt, data: { 8 tables } }`. « ⬇ Enregistrer » (Téléchargements) et « ↗ Envoyer » (partage Android : Drive, mail) si disponible. Restaurer : vérification du fichier, résumé (date, nombre d'éléments), confirmation, puis **remplacement de toutes les données** (transaction unique). Fichier d'une version plus récente refusé ; plus ancien mis à niveau. Rappel sur l'accueil si jamais sauvegardé (et des données existent) ou plus de 14 jours.
 - **Pas de séries d'échauffement** dans l'app (choix de l'utilisateur).
 - **Recherche** : chaque mot tapé doit apparaître dans le nom, dans n'importe quel ordre (« tirage large »).
 
@@ -100,7 +102,7 @@ Import d'une base externe (dédoublonnage par nom), alimentation/déficit calori
 3. ✅ **Programmes** — fini quand on peut modifier la Séance A (ajouter, réordonner, supprimer) et retrouver les changements.
 4. ✅ **Séance en cours et minuteur** — fini quand une séance complète se fait sans connexion et reprend après fermeture.
 5. ✅ **Progression et corps** — fini quand, après 3 séances, le graphique d'un exercice montre 3 points corrects.
-6. **Sauvegarde** — fini quand un export importé sur un autre navigateur restitue tout à l'identique.
+6. ✅ **Sauvegarde** — fini quand un export importé sur un autre navigateur restitue tout à l'identique.
 
 ## Règles de travail
 

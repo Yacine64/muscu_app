@@ -7,6 +7,7 @@ import { startSession } from '../db/sessions'
 import { useLiveQuery } from '../db/useLiveQuery'
 import { formatLine, formatRest } from '../lib/programs'
 import { currentAverage7, latest, toDay } from '../lib/progress'
+import { daysSinceBackup, needsBackupReminder } from '../lib/backup'
 import { runsThisWeek } from '../lib/runs'
 import { formatKg, nextTemplateId, sessionsThisWeek } from '../lib/session'
 
@@ -37,15 +38,16 @@ function HomeContent() {
   const navigate = useNavigate()
   const pendingDumbbells = usePendingDumbbellReview()
   const data = useLiveQuery(async () => {
-    const [sessions, templates, programs, exercises, weights, runs] = await Promise.all([
+    const [sessions, templates, programs, exercises, weights, runs, settings] = await Promise.all([
       db.sessions.toArray(),
       db.templates.toArray(),
       db.programs.toArray(),
       db.exercises.toArray(),
       db.bodyWeights.toArray(),
       db.runs.toArray(),
+      db.settings.get('settings'),
     ])
-    return { sessions, templates, programs, exercises, weights, runs }
+    return { sessions, templates, programs, exercises, weights, runs, settings }
   })
   if (!data) return null
 
@@ -55,12 +57,23 @@ function HomeContent() {
   const today = toDay(new Date())
   const week = sessionsThisWeek(data.sessions, new Date())
   const weekRuns = runsThisWeek(data.runs, new Date())
+  const hasData = data.sessions.some((s) => s.endedAt) || data.weights.length > 0 || data.runs.length > 0
+  const backupDays = daysSinceBackup(data.settings?.lastBackupAt, new Date())
+  const remindBackup = needsBackupReminder(data.settings?.lastBackupAt, hasData, new Date())
   const lastWeight = latest(data.weights)
   const avg = currentAverage7(data.weights, today)
   const name = (id: string) => data.exercises.find((e) => e.id === id)?.name ?? '—'
 
   return (
     <div className="space-y-4 px-4">
+      {remindBackup && (
+        <Link to="/reglages" className="block rounded-2xl border border-amber-700 bg-amber-950/30 p-4 active:bg-amber-950/50">
+          <span className="block font-semibold text-amber-200">💾 Pense à sauvegarder tes données</span>
+          <span className="text-neutral-300">
+            {backupDays === null ? 'Aucune sauvegarde pour l’instant.' : `Dernière sauvegarde il y a ${backupDays} jours.`} Exporter maintenant ›
+          </span>
+        </Link>
+      )}
       {pendingDumbbells > 0 && (
         <Link to="/reglages/halteres" className="block rounded-2xl border border-amber-700 bg-amber-950/30 p-4 active:bg-amber-950/50">
           <span className="block font-semibold text-amber-200">⚠ Charges aux haltères à vérifier</span>
