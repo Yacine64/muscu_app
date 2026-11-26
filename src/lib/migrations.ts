@@ -1,4 +1,5 @@
-import type { Exercise, WorkoutSession, WorkoutTemplate } from '../db/types'
+import { buildTemplates, HAUT_BAS, HAUT_BAS_NAME, type TemplateDef } from '../db/seed'
+import type { Exercise, Program, WorkoutSession, WorkoutTemplate } from '../db/types'
 import { normalize } from './text'
 
 /**
@@ -108,4 +109,33 @@ export function migrateV8(data: { exercises: Exercise[]; templates: WorkoutTempl
 export function missingSeedExercises(existing: Exercise[], seedExercises: Exercise[], newId: () => string): Exercise[] {
   const known = new Set(existing.map((e) => normalize(e.name)))
   return seedExercises.filter((e) => !known.has(normalize(e.name))).map((e) => ({ ...e, id: newId() }))
+}
+
+/**
+ * Mise à jour v10 (26/11) : ajoute les 4 séances du « Programme Haut / Bas » et ce programme, qui devient
+ * le programme actif. Les séances et programmes existants ne sont pas modifiés (A/B/C reste disponible).
+ * Rien n'est fait si la séance « Séance 1 – Haut A » existe déjà.
+ */
+export function addHautBasProgram(
+  data: { exercises: Exercise[]; templates: WorkoutTemplate[]; programs: Program[] },
+  newId: () => string,
+): { templates: WorkoutTemplate[]; programs: Program[]; added: boolean } {
+  const key = (name: string) => normalize(name)
+  if (data.templates.some((t) => key(t.name) === key(HAUT_BAS[0].name))) return { ...data, added: false }
+  const idOf = (name: string) =>
+    (data.exercises.find((e) => key(e.name) === key(name) && !e.isCustom) ?? data.exercises.find((e) => key(e.name) === key(name)))?.id
+  // Par sécurité, une ligne dont l'exercice est introuvable est ignorée (au lieu de bloquer la mise à jour).
+  const defs: TemplateDef[] = HAUT_BAS.map((d) => ({
+    ...d,
+    lines: d.lines
+      .filter(([name]) => idOf(name))
+      .map(([n, a, b, c, r, o]) => [n, a, b, c, r, o && { ...o, alternatives: o.alternatives?.filter((x) => idOf(x)) }] as TemplateDef['lines'][number]),
+  }))
+  const created = buildTemplates(defs, idOf, newId)
+  const program: Program = { id: newId(), name: HAUT_BAS_NAME, isActive: true, templateIds: created.map((t) => t.id) }
+  return {
+    templates: [...data.templates, ...created],
+    programs: [...data.programs.map((p) => ({ ...p, isActive: false })), program],
+    added: true,
+  }
 }

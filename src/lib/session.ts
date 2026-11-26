@@ -86,7 +86,7 @@ export function prefillSets(count: number, target: SessionEntry['target'], previ
 }
 
 export function targetFromLine(
-  line: Pick<TemplateExercise, 'repsMin' | 'repsMax' | 'restSeconds' | 'isTimed' | 'perSide' | 'alternativeIds'>,
+  line: Pick<TemplateExercise, 'repsMin' | 'repsMax' | 'restSeconds' | 'isTimed' | 'perSide' | 'sideUnit' | 'alternativeIds'>,
 ): EntryTarget {
   return {
     repsMin: line.repsMin,
@@ -94,6 +94,7 @@ export function targetFromLine(
     restSeconds: line.restSeconds,
     ...(line.isTimed ? { isTimed: true } : {}),
     ...(line.perSide ? { perSide: true } : {}),
+    ...(line.perSide && line.sideUnit && line.sideUnit !== 'bras' ? { sideUnit: line.sideUnit } : {}),
     ...(line.alternativeIds?.length ? { alternativeIds: [...line.alternativeIds] } : {}),
   }
 }
@@ -101,7 +102,7 @@ export function targetFromLine(
 /** Crée une entrée de séance pour un exercice, avec le matériel par défaut et les valeurs précédentes. */
 export function buildEntry(
   exercise: Pick<Exercise, 'id' | 'equipment'>,
-  line: Pick<TemplateExercise, 'sets' | 'repsMin' | 'repsMax' | 'restSeconds' | 'isTimed' | 'perSide' | 'alternativeIds'>,
+  line: Pick<TemplateExercise, 'sets' | 'repsMin' | 'repsMax' | 'restSeconds' | 'isTimed' | 'perSide' | 'sideUnit' | 'alternativeIds'>,
   history: WorkoutSession[],
 ): SessionEntry {
   const equipment = defaultEquipment(exercise.equipment)

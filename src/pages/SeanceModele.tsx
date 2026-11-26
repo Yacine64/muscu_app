@@ -101,9 +101,14 @@ function Editor({ template, exercises, defaultRest }: { template: WorkoutTemplat
                     <Chip active={!!l.isTimed} onClick={() => updateLine(i, { isTimed: !l.isTimed })}>
                       {l.isTimed ? '⏱ Durée (secondes)' : '⏱ Compter en durée'}
                     </Chip>
-                    <Chip active={!!l.perSide} onClick={() => updateLine(i, { perSide: !l.perSide })}>
-                      {l.perSide ? '✓ Par bras' : 'Par bras'}
-                    </Chip>
+                    {(['bras', 'jambe'] as const).map((u) => {
+                      const on = !!l.perSide && (l.sideUnit ?? 'bras') === u
+                      return (
+                        <Chip key={u} active={on} onClick={() => updateLine(i, on ? { perSide: false, sideUnit: undefined } : { perSide: true, sideUnit: u })}>
+                          {on ? '✓ ' : ''}Par {u}
+                        </Chip>
+                      )
+                    })}
                   </div>
                   <div className="mt-3">
                     <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-neutral-400">Remplacements proposés en séance</span>

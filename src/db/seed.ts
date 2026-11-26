@@ -5,10 +5,11 @@ import type { Equipment, Exercise, Program, Settings, TemplateExercise, WorkoutT
 type RawExercise = { name: string; primaryMuscle: string; secondaryMuscles: string[]; equipment: string[]; assisted?: boolean }
 
 // [nom de l'exercice, séries, reps min, reps max, repos (s), chronométré ?]
-type LineOptions = { timed?: boolean; perSide?: boolean; alternatives?: string[] }
+type LineOptions = { timed?: boolean; perSide?: 'bras' | 'jambe'; alternatives?: string[] }
 type Line = [string, number, number, number, number, LineOptions?]
+export type TemplateDef = { name: string; lines: Line[] }
 
-const PROGRAM: { name: string; lines: Line[] }[] = [
+const PROGRAM: TemplateDef[] = [
   {
     name: 'Séance A – Pecs, épaules, triceps',
     lines: [
@@ -25,7 +26,7 @@ const PROGRAM: { name: string; lines: Line[] }[] = [
     lines: [
       ['Tirage vertical prise large', 4, 8, 10, 120],
       ['Rowing assis à la poulie', 3, 10, 12, 90],
-      ['Rowing un bras avec haltère', 3, 10, 10, 60, { perSide: true }],
+      ['Rowing un bras avec haltère', 3, 10, 10, 60, { perSide: 'bras' }],
       ['Presse à cuisses', 3, 10, 12, 120],
       ['Leg curl assis', 2, 12, 12, 60],
       ['Curl biceps aux haltères', 3, 10, 12, 60],
@@ -43,6 +44,85 @@ const PROGRAM: { name: string; lines: Line[] }[] = [
     ],
   },
 ]
+
+/** Programme Haut / Bas (4 séances), demandé le 26/11 ; programme actif. */
+export const HAUT_BAS_NAME = 'Programme Haut / Bas'
+export const HAUT_BAS: TemplateDef[] = [
+  {
+    name: 'Séance 1 – Haut A',
+    lines: [
+      ['Développé couché', 4, 8, 10, 150],
+      ['Développé incliné aux haltères', 3, 10, 12, 120],
+      ['Tirage vertical prise large', 4, 8, 10, 120],
+      ['Rowing assis à la poulie', 3, 10, 12, 90],
+      ['Élévations latérales', 3, 12, 15, 90],
+      ['Curl biceps aux haltères', 3, 10, 12, 90],
+      ['Rotation externe à la poulie', 2, 15, 15, 60],
+    ],
+  },
+  {
+    name: 'Séance 2 – Bas A',
+    lines: [
+      ['Presse à cuisses', 4, 10, 12, 150],
+      ['Fentes bulgares', 3, 10, 10, 120, { perSide: 'jambe' }],
+      ['Leg extension', 3, 12, 15, 90],
+      ['Leg curl assis', 3, 10, 12, 90],
+      ['Mollets debout', 3, 12, 15, 90],
+      ['Gainage (planche)', 3, 45, 60, 45, { timed: true }],
+    ],
+  },
+  {
+    name: 'Séance 3 – Haut B',
+    lines: [
+      ['Développé incliné aux haltères', 4, 8, 10, 150],
+      ['Dips assistés', 3, 8, 12, 120, { alternatives: ['Pompes'] }],
+      ['Tirage vertical prise serrée', 4, 8, 10, 120],
+      ['Rowing un bras avec haltère', 3, 10, 10, 90, { perSide: 'bras' }],
+      ['Face pull', 3, 15, 15, 90],
+      ['Élévations latérales', 3, 12, 15, 90],
+      ['Extensions triceps à la poulie', 3, 12, 12, 90],
+    ],
+  },
+  {
+    name: 'Séance 4 – Pecs + Bas B',
+    lines: [
+      ['Développé couché', 3, 12, 15, 120],
+      ['Écartés à la poulie', 3, 12, 15, 90, { alternatives: ['Pec deck'] }],
+      ['Soulevé de terre jambes tendues', 3, 8, 10, 150],
+      ['Presse à cuisses', 3, 10, 12, 120],
+      ['Leg curl assis', 3, 12, 12, 90],
+      ['Mollets debout', 3, 12, 15, 90],
+    ],
+  },
+]
+
+/** Crée des séances modèles à partir de leurs définitions (exercices retrouvés par leur nom). */
+export function buildTemplates(defs: TemplateDef[], idOf: (name: string) => string | undefined, newId: () => string): WorkoutTemplate[] {
+  return defs.map((t) => ({
+    id: newId(),
+    name: t.name,
+    exercises: t.lines.map(([name, sets, repsMin, repsMax, restSeconds, opts = {}]): TemplateExercise => {
+      const exerciseId = idOf(name)
+      if (!exerciseId) throw new Error(`Exercice inconnu dans le programme : ${name}`)
+      const alternativeIds = (opts.alternatives ?? []).map((n) => {
+        const altId = idOf(n)
+        if (!altId) throw new Error(`Remplacement inconnu dans le programme : ${n}`)
+        return altId
+      })
+      return {
+        exerciseId,
+        sets,
+        repsMin,
+        repsMax,
+        restSeconds,
+        ...(opts.timed ? { isTimed: true } : {}),
+        ...(opts.perSide ? { perSide: true } : {}),
+        ...(opts.perSide === 'jambe' ? { sideUnit: 'jambe' as const } : {}),
+        ...(alternativeIds.length ? { alternativeIds } : {}),
+      }
+    }),
+  }))
+}
 
 export const DEFAULT_SETTINGS: Settings = {
   id: 'settings',
@@ -72,36 +152,15 @@ export function buildSeed(newId: () => string = () => crypto.randomUUID()) {
 
   const byName = new Map(exercises.map((e) => [e.name, e.id]))
 
-  const templates: WorkoutTemplate[] = PROGRAM.map((t) => ({
-    id: newId(),
-    name: t.name,
-    exercises: t.lines.map(([name, sets, repsMin, repsMax, restSeconds, opts = {}]): TemplateExercise => {
-      const exerciseId = byName.get(name)
-      if (!exerciseId) throw new Error(`Exercice inconnu dans le programme : ${name}`)
-      const alternativeIds = (opts.alternatives ?? []).map((n) => {
-        const altId = byName.get(n)
-        if (!altId) throw new Error(`Remplacement inconnu dans le programme : ${n}`)
-        return altId
-      })
-      return {
-        exerciseId,
-        sets,
-        repsMin,
-        repsMax,
-        restSeconds,
-        ...(opts.timed ? { isTimed: true } : {}),
-        ...(opts.perSide ? { perSide: true } : {}),
-        ...(alternativeIds.length ? { alternativeIds } : {}),
-      }
-    }),
-  }))
+  const idOf = (name: string) => byName.get(name)
+  const abc = buildTemplates(PROGRAM, idOf, newId)
+  const hautBas = buildTemplates(HAUT_BAS, idOf, newId)
+  const templates: WorkoutTemplate[] = [...abc, ...hautBas]
 
-  const program: Program = {
-    id: newId(),
-    name: 'Programme A / B / C',
-    isActive: true,
-    templateIds: templates.map((t) => t.id),
-  }
+  const programs: Program[] = [
+    { id: newId(), name: 'Programme A / B / C', isActive: false, templateIds: abc.map((t) => t.id) },
+    { id: newId(), name: HAUT_BAS_NAME, isActive: true, templateIds: hautBas.map((t) => t.id) },
+  ]
 
-  return { exercises, templates, programs: [program], settings: DEFAULT_SETTINGS }
+  return { exercises, templates, programs, settings: DEFAULT_SETTINGS }
 }

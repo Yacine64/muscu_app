@@ -35,9 +35,14 @@ export function formatRest(seconds: number): string {
 }
 
 /** « 3 × 8–10 » ou « 3 × 12 » ou « 3 × 30–45 s ». */
-export function formatLine(e: Pick<TemplateExercise, 'sets' | 'repsMin' | 'repsMax' | 'isTimed' | 'perSide'>): string {
+/** « bras » (par défaut) ou « jambe » pour un exercice fait côté par côté. */
+export function sideLabel(e: Pick<TemplateExercise, 'sideUnit'>): string {
+  return e.sideUnit ?? 'bras'
+}
+
+export function formatLine(e: Pick<TemplateExercise, 'sets' | 'repsMin' | 'repsMax' | 'isTimed' | 'perSide' | 'sideUnit'>): string {
   const range = e.repsMin === e.repsMax ? `${e.repsMin}` : `${e.repsMin}–${e.repsMax}`
-  return `${e.sets} × ${range}${e.isTimed ? ' s' : ''}${e.perSide ? ' / bras' : ''}`
+  return `${e.sets} × ${range}${e.isTimed ? ' s' : ''}${e.perSide ? ` / ${sideLabel(e)}` : ''}`
 }
 
 /** Nouvelle ligne d'exercice avec des valeurs par défaut raisonnables. */

@@ -34,7 +34,8 @@ export interface TemplateExercise {
   repsMax: number // en secondes si isTimed
   restSeconds: number
   isTimed?: boolean // gainage : durée au lieu de répétitions
-  perSide?: boolean // répétitions par bras (ex. rowing un bras) ; la charge est celle d'un seul haltère
+  perSide?: boolean // répétitions par côté (ex. rowing un bras, fentes bulgares) ; la charge est celle d'un seul haltère
+  sideUnit?: 'bras' | 'jambe' // « 10 / bras » (par défaut) ou « 10 / jambe »
   alternativeIds?: string[] // remplacements proposés pendant la séance
 }
 
@@ -58,6 +59,7 @@ export interface EntryTarget {
   restSeconds: number
   isTimed?: boolean
   perSide?: boolean
+  sideUnit?: 'bras' | 'jambe'
   alternativeIds?: string[]
 }
 

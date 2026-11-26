@@ -9,7 +9,7 @@ import { abandonSession, finishSession } from '../db/sessions'
 import type { Exercise, SessionEntry, SessionSet, Settings, WorkoutSession } from '../db/types'
 import { kgUnit } from '../lib/dumbbells'
 import { EQUIPMENT_LABELS } from '../lib/equipment'
-import { formatLine, formatRest, newLine } from '../lib/programs'
+import { formatLine, formatRest, newLine, sideLabel } from '../lib/programs'
 import { askNotificationPermission, restTimer } from '../lib/restTimer'
 import {
   buildEntry,
@@ -408,7 +408,7 @@ function ExerciseCard({
               <div className="grid grid-cols-[1.75rem_1fr_1fr_4rem] items-end gap-2">
                 <span className="pb-4 text-center text-lg font-bold text-neutral-400">{i + 1}</span>
                 <NumberField big decimal label={unit} value={s.weightKg} onChange={(n) => setSet(i, { weightKg: n })} />
-                <NumberField big label={target.perSide ? 'reps / bras' : 'reps'} value={s.reps} onChange={(n) => setSet(i, { reps: n })} />
+                <NumberField big label={target.perSide ? `reps / ${sideLabel(target)}` : 'reps'} value={s.reps} onChange={(n) => setSet(i, { reps: n })} />
                 <button
                   type="button"
                   onClick={() => onValidate(i)}
