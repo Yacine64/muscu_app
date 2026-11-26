@@ -12,8 +12,8 @@ const seed = buildSeed(fakeId)
 const names = (list: Exercise[]) => list.map((e) => e.name).sort()
 
 describe('données de départ', () => {
-  it('contient 31 exercices et 3 séances', () => {
-    expect(seed.exercises).toHaveLength(31)
+  it('contient 35 exercices et 3 séances', () => {
+    expect(seed.exercises).toHaveLength(35)
     expect(seed.templates.map((t) => t.exercises.length)).toEqual([6, 6, 6])
     expect(seed.programs[0].templateIds).toEqual(seed.templates.map((t) => t.id))
   })
@@ -57,6 +57,7 @@ describe('recherche et filtres', () => {
     expect(names(filterExercises(seed.exercises, { equipment: 'barre' }))).toEqual([
       'Développé couché',
       'Développé incliné',
+      'Soulevé de terre jambes tendues',
     ])
   })
 

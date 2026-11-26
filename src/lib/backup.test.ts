@@ -3,7 +3,7 @@ import { buildSeed } from '../db/seed'
 import type { WorkoutSession } from '../db/types'
 import { backupFileName, buildBackup, daysSinceBackup, needsBackupReminder, parseBackup, TABLES, type BackupData } from './backup'
 
-const VERSION = 8
+const VERSION = 9
 let n = 0
 const seed = buildSeed(() => `id-${++n}`)
 const session: WorkoutSession = {
@@ -27,7 +27,7 @@ const data: BackupData = {
 describe('export / import JSON', () => {
   it('l’export contient toutes les tables, la version du schéma et la date', () => {
     const f = buildBackup(data, VERSION, '2026-11-21T08:00:00.000Z')
-    expect(f).toMatchObject({ app: 'muscu', schemaVersion: 8, exportedAt: '2026-11-21T08:00:00.000Z' })
+    expect(f).toMatchObject({ app: 'muscu', schemaVersion: 9, exportedAt: '2026-11-21T08:00:00.000Z' })
     expect(Object.keys(f.data).sort()).toEqual([...TABLES].sort())
     expect(backupFileName(f.exportedAt)).toBe('muscu-sauvegarde-2026-11-21.json')
   })
@@ -58,7 +58,7 @@ describe('export / import JSON', () => {
   })
 
   it('refuse une sauvegarde d’une version plus récente de l’app', () => {
-    const r = parseBackup(JSON.stringify(buildBackup(data, 9, 'x')), VERSION)
+    const r = parseBackup(JSON.stringify(buildBackup(data, 10, 'x')), VERSION)
     expect(r.ok).toBe(false)
     if (!r.ok) expect(r.errors[0]).toContain('version plus récente')
   })

@@ -100,3 +100,12 @@ export function migrateV8(data: { exercises: Exercise[]; templates: WorkoutTempl
   )
   return { templates, sessions }
 }
+
+/**
+ * Ajoute à la banque les exercices de départ qui manquent (comparaison par nom, accents et casse ignorés).
+ * Ne renomme, ne modifie et ne supprime rien. Sert aux nouveaux exercices fournis par l'utilisateur (v9 : 26/11).
+ */
+export function missingSeedExercises(existing: Exercise[], seedExercises: Exercise[], newId: () => string): Exercise[] {
+  const known = new Set(existing.map((e) => normalize(e.name)))
+  return seedExercises.filter((e) => !known.has(normalize(e.name))).map((e) => ({ ...e, id: newId() }))
+}

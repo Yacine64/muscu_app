@@ -552,5 +552,77 @@
       "Garde le dos droit, sans arrondir en bas du mouvement.",
       "Ne te penche pas exagérément en avant ni en squat profond."
     ]
+  },
+  {
+    "name": "Fentes bulgares",
+    "instructions": [
+      "Place le dessus du pied arrière sur un banc, pied avant environ un grand pas devant.",
+      "Tiens un haltère dans chaque main (ou sans charge), buste droit.",
+      "Descends en fléchissant le genou avant jusqu'à ce que la cuisse soit à peu près parallèle au sol.",
+      "Pousse sur le talon avant pour remonter, puis change de jambe après la série."
+    ],
+    "warnings": [
+      "Le genou avant reste dans l'axe du pied, sans rentrer vers l'intérieur.",
+      "Trouve la bonne distance au banc avant de charger : trop près surcharge le genou, trop loin étire la hanche arrière.",
+      "Garde l'équilibre et le buste stable ; commence sans charge si besoin."
+    ],
+    "mediaUrl": "media/exercises/Split_Squat_with_Dumbbells/0.jpg",
+    "mediaEndUrl": "media/exercises/Split_Squat_with_Dumbbells/1.jpg",
+    "mediaType": "image",
+    "mediaSource": "free-exercise-db (github.com/yuhonas/free-exercise-db) – déclaré domaine public (Unlicense)"
+  },
+  {
+    "name": "Mollets debout",
+    "instructions": [
+      "Règle les appuis de la machine à hauteur d'épaules et place l'avant des pieds sur la marche, talons dans le vide.",
+      "Tends les jambes, genoux droits mais pas verrouillés.",
+      "Monte sur la pointe des pieds le plus haut possible et marque une courte pause.",
+      "Redescends lentement jusqu'à sentir l'étirement des mollets."
+    ],
+    "warnings": [
+      "Ne rebondis pas en bas du mouvement : l'étirement doit être contrôlé.",
+      "Ne plie pas les genoux pour aider à monter.",
+      "Garde le poids sur le gros orteil, sans laisser les chevilles partir vers l'extérieur."
+    ],
+    "mediaUrl": "media/exercises/Standing_Calf_Raises/0.jpg",
+    "mediaEndUrl": "media/exercises/Standing_Calf_Raises/1.jpg",
+    "mediaType": "image",
+    "mediaSource": "free-exercise-db (github.com/yuhonas/free-exercise-db) – déclaré domaine public (Unlicense)"
+  },
+  {
+    "name": "Soulevé de terre jambes tendues",
+    "instructions": [
+      "Debout, pieds largeur de hanches, barre (ou haltères) tenue devant les cuisses.",
+      "Genoux légèrement fléchis et fixes, dos droit, épaules en arrière.",
+      "Pousse les fesses vers l'arrière en descendant la barre le long des jambes, jusqu'à sentir l'étirement des ischios.",
+      "Remonte en poussant le bassin vers l'avant et en serrant les fessiers."
+    ],
+    "warnings": [
+      "Ne jamais arrondir le dos : arrête la descente dès que le dos commence à s'arrondir.",
+      "Garde la barre près des jambes tout le long.",
+      "Commence léger : c'est un exercice exigeant pour le bas du dos."
+    ],
+    "mediaUrl": "media/exercises/Stiff-Legged_Barbell_Deadlift/0.jpg",
+    "mediaEndUrl": "media/exercises/Stiff-Legged_Barbell_Deadlift/1.jpg",
+    "mediaType": "image",
+    "mediaSource": "free-exercise-db (github.com/yuhonas/free-exercise-db) – déclaré domaine public (Unlicense)"
+  },
+  {
+    "name": "Rotation externe à la poulie",
+    "instructions": [
+      "Règle la poulie à hauteur de coude et place-toi de profil, la poulie du côté opposé au bras qui travaille.",
+      "Saisis la poignée, coude fléchi à 90° et collé au flanc (une serviette roulée entre le coude et le corps aide).",
+      "Fais pivoter l'avant-bras vers l'extérieur en gardant le coude fixe.",
+      "Reviens lentement vers le ventre."
+    ],
+    "warnings": [
+      "Utilise une charge légère : ce sont de petits muscles de l'épaule.",
+      "Le coude ne doit pas se décoller du corps.",
+      "Ne fais pas tourner le buste pour compenser."
+    ],
+    "mediaUrl": "media/exercises/External_Rotation_with_Cable/0.jpg",
+    "mediaEndUrl": "media/exercises/External_Rotation_with_Cable/1.jpg",
+    "mediaType": "image",
+    "mediaSource": "free-exercise-db (github.com/yuhonas/free-exercise-db) – déclaré domaine public (Unlicense)"
   }
 ]
