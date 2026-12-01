@@ -112,7 +112,9 @@ describe('valeurs précédentes', () => {
     const done = { ...e, sets: [set(50, 10), e.sets[1]] }
     const c = changeEquipment(done, 'barre', history, 'cur')
     expect(c.equipment).toBe('barre')
-    expect(c.sets).toEqual([set(50, 10), set(60, 8, false)]) // la série validée ne bouge pas
+    // Les séries de la barre viennent de l'historique de la barre ; la série faite à la machine reste à la machine.
+    expect(c.sets).toEqual([set(60, 8, false), set(60, 8, false)])
+    expect(c.otherSets?.machine).toEqual([set(50, 10), set(50, 10, false)])
   })
 })
 

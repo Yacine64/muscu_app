@@ -132,9 +132,20 @@ export function buildSessionFromTemplate(
 
 /** Change le matériel d'une entrée : les séries non validées sont pré-remplies avec l'historique de ce matériel. */
 export function changeEquipment(entry: SessionEntry, equipment: Equipment, history: WorkoutSession[], sessionId: string): SessionEntry {
-  const previous = findPrevious(history, entry.exerciseId, equipment, sessionId)
-  const fresh = prefillSets(entry.sets.length, entry.target, previous)
-  return { ...entry, equipment, sets: entry.sets.map((s, i) => (s.done ? s : fresh[i])) }
+  if (equipment === entry.equipment) return entry
+  // Les séries du matériel quitté sont mises de côté telles quelles (validées ou non)…
+  const otherSets: Partial<Record<Equipment, SessionSet[]>> = { ...entry.otherSets, [entry.equipment]: entry.sets }
+  // … et on reprend celles du nouveau matériel, ou des séries pré-remplies avec SON historique.
+  const parked = otherSets[equipment]
+  delete otherSets[equipment]
+  const sets = parked ?? prefillSets(entry.sets.length || 1, entry.target, findPrevious(history, entry.exerciseId, equipment, sessionId))
+  const { otherSets: _old, ...rest } = entry
+  return { ...rest, equipment, sets, ...(Object.keys(otherSets).length ? { otherSets } : {}) }
+}
+
+/** Toutes les listes de séries d'une entrée, par matériel (le matériel affiché en premier). */
+export function setsByEquipment(entry: SessionEntry): [Equipment, SessionSet[]][] {
+  return [[entry.equipment, entry.sets], ...(Object.entries(entry.otherSets ?? {}) as [Equipment, SessionSet[]][])]
 }
 
 /** Prochaine séance du programme : celle qui suit la dernière séance terminée du programme. */
@@ -206,8 +217,35 @@ export function finalizeSession(s: WorkoutSession, now: string): WorkoutSession 
   return {
     ...s,
     endedAt: now,
-    entries: s.entries.map((e) => ({ ...e, sets: e.sets.filter((x) => x.done) })).filter((e) => e.sets.length > 0),
+    // Une entrée par matériel réellement utilisé : historique, records et valeurs pré-remplies restent séparés.
+    entries: s.entries.flatMap((e) => {
+      const { otherSets: _o, ...base } = e
+      return setsByEquipment(e)
+        .map(([equipment, sets]) => ({ ...base, equipment, sets: sets.filter((x) => x.done) }))
+        .filter((x) => x.sets.length > 0)
+    }),
   }
+}
+
+/**
+ * Correction après coup : la série `setIndex` de l'entrée `entryIndex` a été faite avec un autre matériel.
+ * Elle passe dans une entrée du même exercice avec ce matériel (créée juste après si besoin) ;
+ * une entrée vidée est retirée. Charges et répétitions ne changent pas.
+ */
+export function changeSetEquipment(s: WorkoutSession, entryIndex: number, setIndex: number, equipment: Equipment): WorkoutSession {
+  const entry = s.entries[entryIndex]
+  if (!entry || entry.equipment === equipment || !entry.sets[setIndex]) return s
+  const moved = entry.sets[setIndex]
+  const entries = s.entries.map((e) => ({ ...e, sets: [...e.sets] }))
+  entries[entryIndex].sets.splice(setIndex, 1)
+  // Entrée voisine du même exercice avec ce matériel ?
+  const near = [entryIndex - 1, entryIndex + 1].find((i) => entries[i]?.exerciseId === entry.exerciseId && entries[i]?.equipment === equipment)
+  if (near !== undefined) {
+    entries[near].sets.push(moved)
+  } else {
+    entries.splice(entryIndex + 1, 0, { ...entry, equipment, sets: [moved] })
+  }
+  return { ...s, entries: entries.filter((e) => e.sets.length > 0) }
 }
 
 /** Premier exercice qui a encore une série à faire (pour reprendre une séance). */
@@ -260,13 +298,15 @@ export function replaceEntry(
   const entry = entries[index]
   if (!entry) return { entries, index }
   const doneSets = entry.sets.filter((s) => s.done)
+  // Séries déjà faites avec un autre matériel du même exercice : elles restent aussi sur l'exercice d'origine.
+  const otherDone = Object.values(entry.otherSets ?? {}).some((l) => l?.some((x) => x.done))
   const remaining = Math.max(1, entry.sets.length - doneSets.length)
   const base = entry.target ?? { repsMin: 10, repsMax: 12, restSeconds: defaultRestSeconds }
   const alternativeIds = [entry.exerciseId, ...(entry.target?.alternativeIds ?? [])].filter((id, i, a) => id !== ex.id && a.indexOf(id) === i)
   const built = buildEntry(ex, { ...base, perSide: false, alternativeIds, sets: remaining }, history)
   const before = entries.slice(0, index)
   const after = entries.slice(index + 1)
-  return doneSets.length
+  return doneSets.length || otherDone
     ? { entries: [...before, { ...entry, sets: doneSets }, built, ...after], index: index + 1 }
     : { entries: [...before, built, ...after], index }
 }

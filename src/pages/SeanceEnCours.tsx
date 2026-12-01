@@ -20,6 +20,7 @@ import {
   suggestProgression,
   targetFromLine,
   replaceEntry,
+  setsByEquipment,
   validateSet,
   type Previous,
   type Suggestion,
@@ -74,7 +75,7 @@ export default function SeanceEnCours({
   const exercise = entry ? byId.get(entry.exerciseId) : undefined
   const previous = entry ? findPrevious(history, entry.exerciseId, entry.equipment, session.id) : undefined
   const suggestion = entry ? suggestProgression(previous, entry.target, entry.equipment, settings, !!exercise?.assisted) : null
-  const doneCount = session.entries.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0)
+  const doneCount = session.entries.reduce((n, e) => n + setsByEquipment(e).reduce((m, [, sets]) => m + sets.filter((s) => s.done).length, 0), 0)
 
   /** Valide (ou dé-valide) la série i ; `patch` permet d'enregistrer en même temps la durée du chrono. */
   function validate(i: number, patch?: Partial<SessionSet>) {
@@ -353,7 +354,10 @@ function ExerciseCard({
 
       {exercise && exercise.equipment.length > 1 && (
         <div className="mt-1.5 flex flex-wrap gap-1.5">
-          {exercise.equipment.map((eq) => (
+          {exercise.equipment.map((eq) => {
+            // Séries déjà validées avec ce matériel (chaque matériel garde sa propre liste).
+            const done = (eq === entry.equipment ? entry.sets : (entry.otherSets?.[eq] ?? [])).filter((x) => x.done).length
+            return (
             <button
               key={eq}
               type="button"
@@ -364,8 +368,10 @@ function ExerciseCard({
               }`}
             >
               {EQUIPMENT_LABELS[eq]}
+              {done > 0 && <span className="ml-1 text-sm">· {done} ✓</span>}
             </button>
-          ))}
+            )
+          })}
         </div>
       )}
 

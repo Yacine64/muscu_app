@@ -68,7 +68,10 @@ export interface SessionEntry {
   // Matériel réellement utilisé (décision utilisateur : historique séparé par matériel).
   equipment: Equipment
   target?: EntryTarget
-  sets: SessionSet[]
+  sets: SessionSet[] // séries du matériel actuellement choisi
+  // Séries des autres matériels pendant la séance (ex. barre puis haltères) : chaque matériel a sa
+  // propre liste ; à la fin de la séance, chacune devient une entrée séparée (historique distinct).
+  otherSets?: Partial<Record<Equipment, SessionSet[]>>
 }
 
 export interface WorkoutSession {

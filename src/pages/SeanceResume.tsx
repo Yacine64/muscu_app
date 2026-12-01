@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import BackButton from '../components/BackButton'
 import ExercisePicker from '../components/ExercisePicker'
-import { Button } from '../components/ui'
+import { Button, Chip } from '../components/ui'
+import { kgUnit } from '../lib/dumbbells'
 import { deleteSession } from '../db/sessions'
 import PageHeader from '../components/PageHeader'
 import { db } from '../db/db'
 import { useLiveQuery } from '../db/useLiveQuery'
 import { EQUIPMENT_LABELS } from '../lib/equipment'
-import { changeEntryExercise, durationMinutes, formatKg, recordsBeaten, sessionVolume } from '../lib/session'
+import { changeEntryExercise, changeSetEquipment, durationMinutes, formatKg, recordsBeaten, sessionVolume } from '../lib/session'
 
 export default function SeanceResume() {
   const { id = '' } = useParams()
@@ -18,6 +19,8 @@ export default function SeanceResume() {
   const [confirmDelete, setConfirmDelete] = useState(false)
   // Correction après coup : l'exercice d'une ligne (ex. écartés saisis alors que c'était le pec deck).
   const [changing, setChanging] = useState<number | null>(null)
+  // Correction du matériel série par série (séances faussées par le bug du 01/12).
+  const [fixing, setFixing] = useState<number | null>(null)
   const data = useLiveQuery(async () => {
     const [session, sessions, exercises] = await Promise.all([db.sessions.get(id), db.sessions.toArray(), db.exercises.toArray()])
     return { session, sessions, exercises }
@@ -77,18 +80,51 @@ export default function SeanceResume() {
         <section>
           <h2 className="mb-2 text-lg font-bold">Détail</h2>
           <ul className="space-y-2">
-            {s.entries.map((e, i) => (
-              <li key={i} className="rounded-2xl bg-neutral-900 p-3">
-                <span className="block font-semibold">{name(e.exerciseId)}</span>
-                <span className="block text-neutral-400">
-                  {e.sets.map((x) => (e.target?.isTimed ? `${x.durationSec ?? 0} s` : `${formatKg(x.weightKg)} × ${x.reps}`)).join(' · ')}
-                  {!e.target?.isTimed && e.equipment === 'halteres' ? ' (kg / haltère)' : ''}
-                </span>
-                <button type="button" className="mt-1 min-h-11 text-lime-400 underline" onClick={() => setChanging(i)}>
-                  Changer d’exercice
-                </button>
-              </li>
-            ))}
+            {s.entries.map((e, i) => {
+              const ex = data.exercises.find((x) => x.id === e.exerciseId)
+              const choices = [...new Set([e.equipment, ...(ex?.equipment ?? [])])]
+              return (
+                <li key={i} className="rounded-2xl bg-neutral-900 p-3">
+                  <span className="block font-semibold">
+                    {name(e.exerciseId)} <span className="font-normal text-neutral-400">· {EQUIPMENT_LABELS[e.equipment]}</span>
+                  </span>
+                  <span className="block text-neutral-400">
+                    {e.sets.map((x) => (e.target?.isTimed ? `${x.durationSec ?? 0} s` : `${formatKg(x.weightKg)} × ${x.reps}`)).join(' · ')}
+                    {!e.target?.isTimed ? ` (${kgUnit(e.equipment)})` : ''}
+                  </span>
+                  {fixing === i && (
+                    <ol className="mt-2 space-y-2">
+                      {e.sets.map((x, j) => (
+                        <li key={j} className="flex flex-wrap items-center gap-2 rounded-xl bg-neutral-800/60 p-2">
+                          <span className="w-24 tabular-nums">
+                            {j + 1}. {e.target?.isTimed ? `${x.durationSec ?? 0} s` : `${formatKg(x.weightKg)} × ${x.reps}`}
+                          </span>
+                          {choices.map((eq) => (
+                            <Chip
+                              key={eq}
+                              active={eq === e.equipment}
+                              onClick={() => eq !== e.equipment && db.sessions.put(changeSetEquipment(s, i, j, eq))}
+                            >
+                              {EQUIPMENT_LABELS[eq]}
+                            </Chip>
+                          ))}
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                  <div className="mt-1 flex flex-wrap gap-x-4">
+                    {choices.length > 1 && (
+                      <button type="button" className="min-h-11 text-lime-400 underline" onClick={() => setFixing(fixing === i ? null : i)}>
+                        {fixing === i ? 'Terminer la correction' : 'Corriger le matériel'}
+                      </button>
+                    )}
+                    <button type="button" className="min-h-11 text-lime-400 underline" onClick={() => setChanging(i)}>
+                      Changer d’exercice
+                    </button>
+                  </div>
+                </li>
+              )
+            })}
           </ul>
           {s.note && <p className="mt-3 whitespace-pre-line rounded-2xl bg-neutral-900 p-3 text-neutral-300">{s.note}</p>}
         </section>
