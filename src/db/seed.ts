@@ -2,7 +2,7 @@ import rawExercises from '../data/exercises.json'
 import { applyDetail, findDetail } from '../lib/exerciseDetails'
 import type { Equipment, Exercise, Program, Settings, TemplateExercise, WorkoutTemplate } from './types'
 
-type RawExercise = { name: string; primaryMuscle: string; secondaryMuscles: string[]; equipment: string[]; assisted?: boolean }
+type RawExercise = { name: string; primaryMuscle: string; secondaryMuscles: string[]; equipment: string[]; defaultEquipment?: string; assisted?: boolean }
 
 // [nom de l'exercice, séries, reps min, reps max, repos (s), chronométré ?]
 type LineOptions = { timed?: boolean; perSide?: 'bras' | 'jambe'; alternatives?: string[] }
@@ -145,6 +145,7 @@ export function buildSeed(newId: () => string = () => crypto.randomUUID()) {
     isCustom: false,
     archived: false,
         ...(r.assisted ? { assisted: true } : {}),
+        ...(r.defaultEquipment ? { defaultEquipment: r.defaultEquipment as Equipment } : {}),
       },
       findDetail(r.name),
     ),

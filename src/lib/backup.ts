@@ -1,7 +1,7 @@
 import type { BodyWeight, Exercise, Measurement, Program, Run, Settings, WorkoutSession, WorkoutTemplate } from '../db/types'
 import { buildSeed } from '../db/seed'
 import { applyDetail, findDetail } from './exerciseDetails'
-import { addHautBasProgram, migrateV5, migrateV8, missingSeedExercises } from './migrations'
+import { addHautBasProgram, calfRaisesWithDumbbells, migrateV5, migrateV8, missingSeedExercises } from './migrations'
 
 /** Toutes les données de l'app : une liste par table IndexedDB. */
 export interface BackupData {
@@ -142,6 +142,7 @@ export function upgradeBackup(file: BackupFile, currentVersion: number): BackupF
     const r = addHautBasProgram({ exercises: d.exercises, templates: d.templates, programs: d.programs }, () => crypto.randomUUID())
     d = { ...d, templates: r.templates, programs: r.programs }
   }
+  if (v < 11) d.exercises = calfRaisesWithDumbbells(d.exercises)
   return { ...file, schemaVersion: currentVersion, data: d }
 }
 

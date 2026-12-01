@@ -31,7 +31,7 @@
   { "name": "Rameur", "primaryMuscle": "Cardio", "secondaryMuscles": ["Dos", "Quadriceps"], "equipment": ["machine"] },
   { "name": "SkiErg", "primaryMuscle": "Cardio", "secondaryMuscles": ["Dos", "Triceps"], "equipment": ["machine"] },
   { "name": "Fentes bulgares", "primaryMuscle": "Quadriceps", "secondaryMuscles": ["Fessiers", "Ischios"], "equipment": ["halteres", "poids_du_corps"] },
-  { "name": "Mollets debout", "primaryMuscle": "Mollets", "secondaryMuscles": [], "equipment": ["machine"] },
+  { "name": "Mollets debout", "primaryMuscle": "Mollets", "secondaryMuscles": [], "equipment": ["halteres", "machine"], "defaultEquipment": "halteres" },
   { "name": "Soulevé de terre jambes tendues", "primaryMuscle": "Ischios", "secondaryMuscles": ["Fessiers", "Lombaires"], "equipment": ["barre", "halteres"] },
   { "name": "Rotation externe à la poulie", "primaryMuscle": "Épaules (arrière)", "secondaryMuscles": [], "equipment": ["poulie"] }
 ]

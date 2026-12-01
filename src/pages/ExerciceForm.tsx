@@ -6,7 +6,7 @@ import { Button, Chip, Label, inputClass } from '../components/ui'
 import { db } from '../db/db'
 import type { Equipment, Exercise } from '../db/types'
 import { useLiveQuery } from '../db/useLiveQuery'
-import { EQUIPMENT_LABELS, EQUIPMENT_LIST } from '../lib/equipment'
+import { defaultEquipment, EQUIPMENT_LABELS, EQUIPMENT_LIST } from '../lib/equipment'
 import { allMuscles } from '../lib/exerciseFilter'
 import { lines } from '../lib/exerciseDetails'
 import { normalize } from '../lib/text'
@@ -28,6 +28,7 @@ function Form({ id, all, existing }: { id?: string; all: Exercise[]; existing?: 
   const [secondary, setSecondary] = useState<string[]>(existing?.secondaryMuscles ?? [])
   const [newMuscle, setNewMuscle] = useState('')
   const [equipment, setEquipment] = useState<Equipment[]>(existing?.equipment ?? [])
+  const [defaultEq, setDefaultEq] = useState<Equipment | undefined>(existing?.defaultEquipment)
   const [instructions, setInstructions] = useState(existing?.instructions ?? '')
   const [warnings, setWarnings] = useState((existing?.warnings ?? []).join('\n'))
   const [mediaUrl, setMediaUrl] = useState(existing?.mediaUrl ?? '')
@@ -53,6 +54,7 @@ function Form({ id, all, existing }: { id?: string; all: Exercise[]; existing?: 
       primaryMuscle: primaryMuscle.trim(),
       secondaryMuscles: secondary.filter((m) => m !== primaryMuscle.trim()),
       equipment,
+      ...(equipment.length > 1 && defaultEq && equipment.includes(defaultEq) ? { defaultEquipment: defaultEq } : {}),
       isCustom: existing?.isCustom ?? true,
       archived: existing?.archived ?? false,
       ...(assisted ? { assisted: true } : {}),
@@ -146,6 +148,19 @@ function Form({ id, all, existing }: { id?: string; all: Exercise[]; existing?: 
             ))}
           </div>
         </div>
+
+        {equipment.length > 1 && (
+          <div>
+            <Label>Matériel choisi d’office en séance</Label>
+            <div className="flex flex-wrap gap-2">
+              {equipment.map((e) => (
+                <Chip key={e} active={defaultEquipment(equipment, defaultEq) === e} onClick={() => setDefaultEq(e)}>
+                  {EQUIPMENT_LABELS[e]}
+                </Chip>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div>
           <Chip active={assisted} onClick={() => setAssisted(!assisted)}>

@@ -139,3 +139,15 @@ export function addHautBasProgram(
     added: true,
   }
 }
+
+/**
+ * Mise à jour v11 (01/12) : « Mollets debout » peut se faire aux haltères, choisis par défaut
+ * (la salle n'a pas de machine). Ne touche qu'à l'exercice de départ, et ne change pas un défaut déjà choisi.
+ */
+export function calfRaisesWithDumbbells(exercises: Exercise[]): Exercise[] {
+  return exercises.map((e) => {
+    if (e.isCustom || normalize(e.name) !== normalize('Mollets debout')) return e
+    const equipment = e.equipment.includes('halteres') ? e.equipment : (['halteres', ...e.equipment] as Exercise['equipment'])
+    return { ...e, equipment, defaultEquipment: e.defaultEquipment ?? 'halteres' }
+  })
+}

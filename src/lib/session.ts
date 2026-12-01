@@ -101,11 +101,11 @@ export function targetFromLine(
 
 /** Crée une entrée de séance pour un exercice, avec le matériel par défaut et les valeurs précédentes. */
 export function buildEntry(
-  exercise: Pick<Exercise, 'id' | 'equipment'>,
+  exercise: Pick<Exercise, 'id' | 'equipment' | 'defaultEquipment'>,
   line: Pick<TemplateExercise, 'sets' | 'repsMin' | 'repsMax' | 'restSeconds' | 'isTimed' | 'perSide' | 'sideUnit' | 'alternativeIds'>,
   history: WorkoutSession[],
 ): SessionEntry {
-  const equipment = defaultEquipment(exercise.equipment)
+  const equipment = defaultEquipment(exercise.equipment, exercise.defaultEquipment)
   const target = targetFromLine(line)
   return { exerciseId: exercise.id, equipment, target, sets: prefillSets(line.sets, target, findPrevious(history, exercise.id, equipment)) }
 }
@@ -291,7 +291,7 @@ export function validateSet(sets: SessionSet[], i: number, done: boolean): Sessi
 export function replaceEntry(
   entries: SessionEntry[],
   index: number,
-  ex: Pick<Exercise, 'id' | 'equipment'>,
+  ex: Pick<Exercise, 'id' | 'equipment' | 'defaultEquipment'>,
   history: WorkoutSession[],
   defaultRestSeconds: number,
 ): { entries: SessionEntry[]; index: number } {
@@ -316,12 +316,12 @@ export function replaceEntry(
  * le « Pec deck »). Les séries (charges, reps) sont gardées ; le matériel suit le nouvel exercice
  * (le même s'il est possible, sinon celui par défaut). L'historique et les records suivent l'exercice.
  */
-export function changeEntryExercise(s: WorkoutSession, entryIndex: number, ex: Pick<Exercise, 'id' | 'equipment'>): WorkoutSession {
+export function changeEntryExercise(s: WorkoutSession, entryIndex: number, ex: Pick<Exercise, 'id' | 'equipment' | 'defaultEquipment'>): WorkoutSession {
   return {
     ...s,
     entries: s.entries.map((e, i) =>
       i === entryIndex
-        ? { ...e, exerciseId: ex.id, equipment: ex.equipment.includes(e.equipment) ? e.equipment : defaultEquipment(ex.equipment) }
+        ? { ...e, exerciseId: ex.id, equipment: ex.equipment.includes(e.equipment) ? e.equipment : defaultEquipment(ex.equipment, ex.defaultEquipment) }
         : e,
     ),
   }

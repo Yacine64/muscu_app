@@ -7,7 +7,7 @@ import PageHeader from '../components/PageHeader'
 import { Button } from '../components/ui'
 import { db, deleteOrArchiveExercise, isExerciseUsed } from '../db/db'
 import { useLiveQuery } from '../db/useLiveQuery'
-import { equipmentLabel } from '../lib/equipment'
+import { defaultEquipment, EQUIPMENT_LABELS, equipmentLabel } from '../lib/equipment'
 
 export default function ExerciceFiche() {
   const { id = '' } = useParams()
@@ -49,7 +49,12 @@ export default function ExerciceFiche() {
           <dt className="text-neutral-400">Secondaires</dt>
           <dd>{ex.secondaryMuscles.length ? ex.secondaryMuscles.join(', ') : '—'}</dd>
           <dt className="text-neutral-400">Matériel</dt>
-          <dd>{equipmentLabel(ex.equipment)}</dd>
+          <dd>
+            {equipmentLabel(ex.equipment)}
+            {ex.equipment.length > 1 && (
+              <span className="block text-sm text-neutral-400">par défaut : {EQUIPMENT_LABELS[defaultEquipment(ex.equipment, ex.defaultEquipment)]}</span>
+            )}
+          </dd>
         </dl>
 
         <ExerciseMedia ex={ex} />

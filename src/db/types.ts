@@ -8,6 +8,7 @@ export interface Exercise {
   primaryMuscle: string
   secondaryMuscles: string[]
   equipment: Equipment[]
+  defaultEquipment?: Equipment // matériel choisi d'office en séance (sinon : machine, sinon le premier)
   instructions?: string // étapes d'exécution, une par ligne
   warnings?: string[] // points de vigilance (erreurs à éviter, sécurité)
   mediaUrl?: string // image, GIF ou vidéo : lien web, ou chemin d'un fichier fourni avec l'app (media/…)

@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import { applyDetail, findDetail } from '../lib/exerciseDetails'
-import { addHautBasProgram, migrateV5, migrateV8, missingSeedExercises } from '../lib/migrations'
+import { addHautBasProgram, calfRaisesWithDumbbells, migrateV5, migrateV8, missingSeedExercises } from '../lib/migrations'
 import { buildSeed } from './seed'
 import type { BodyWeight, Exercise, Measurement, Program, Run, Settings, WorkoutSession, WorkoutTemplate } from './types'
 
@@ -9,7 +9,7 @@ import type { BodyWeight, Exercise, Measurement, Program, Run, Settings, Workout
  * Pour changer le schéma plus tard (ex. alimentation), ajouter un `this.version(2).stores({...})`
  * sans modifier la version 1 : Dexie migre les données existantes sans rien perdre.
  */
-export const SCHEMA_VERSION = 10
+export const SCHEMA_VERSION = 11
 
 export class MuscuDB extends Dexie {
   exercises!: EntityTable<Exercise, 'id'>
@@ -139,6 +139,13 @@ export class MuscuDB extends Dexie {
         if (!r.added) return
         await tx.table('templates').bulkPut(r.templates)
         await tx.table('programs').bulkPut(r.programs)
+      })
+
+    // v11 : mollets debout aux haltères, matériel par défaut (voir lib/migrations.ts).
+    this.version(11)
+      .stores({})
+      .upgrade(async (tx) => {
+        await tx.table('exercises').bulkPut(calfRaisesWithDumbbells(await tx.table('exercises').toArray()))
       })
 
     // Exécuté une seule fois, à la création de la base sur le téléphone.

@@ -58,7 +58,7 @@ export default function SeanceApercu() {
         <ol className="space-y-2">
           {t.exercises.map((l, i) => {
             const ex = byId.get(l.exerciseId)
-            const eq = defaultEquipment(ex?.equipment ?? [])
+            const eq = defaultEquipment(ex?.equipment ?? [], ex?.defaultEquipment)
             const prev = ex ? findPrevious(history, ex.id, eq) : undefined
             const alts = (l.alternativeIds ?? []).map((a) => byId.get(a)?.name).filter(Boolean)
             return (
