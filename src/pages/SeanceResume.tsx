@@ -69,7 +69,7 @@ export default function SeanceResume() {
                 <li key={`${r.exerciseId}-${r.equipment}`} className="rounded-2xl border border-lime-700 bg-lime-950/40 p-3">
                   <span className="block text-lg font-semibold">🏆 {name(r.exerciseId)}</span>
                   <span className="text-lime-200">
-                    {formatKg(r.weightKg)} kg (avant : {formatKg(r.previousKg)} kg) · {EQUIPMENT_LABELS[r.equipment]}
+                    {formatKg(r.weightKg)} {kgUnit(r.equipment)} (avant : {formatKg(r.previousKg)}) · {EQUIPMENT_LABELS[r.equipment]}
                   </span>
                 </li>
               ))}

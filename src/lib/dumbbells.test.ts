@@ -8,9 +8,10 @@ const target = { repsMin: 10, repsMax: 12, restSeconds: 60 }
 const s = (id: string, startedAt: string, entries: SessionEntry[]): WorkoutSession => ({ id, startedAt, endedAt: startedAt, entries })
 
 describe('poids par haltère', () => {
-  it('libellé « kg / haltère » seulement aux haltères', () => {
+  it('libellés : « kg / haltère », « kg total (barre comprise) », sinon « kg »', () => {
     expect(kgUnit('halteres')).toBe('kg / haltère')
-    expect(kgUnit('barre')).toBe('kg')
+    expect(kgUnit('barre')).toBe('kg total (barre comprise)')
+    expect(kgUnit('machine')).toBe('kg')
     expect(kgUnit(undefined)).toBe('kg')
   })
 

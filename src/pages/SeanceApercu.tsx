@@ -74,7 +74,7 @@ export default function SeanceApercu() {
                   {prev
                     ? `Dernière fois (${shortDate(prev.date)}) : ${prev.sets
                         .map((s) => (l.isTimed ? `${s.durationSec ?? 0} s` : `${formatKg(s.weightKg)} × ${s.reps}`))
-                        .join(' · ')}${!l.isTimed && eq === 'halteres' ? ` (${kgUnit(eq)})` : ''}`
+                        .join(' · ')}${!l.isTimed && (eq === 'halteres' || eq === 'barre') ? ` (${kgUnit(eq)})` : ''}`
                     : 'Pas encore fait'}
                 </span>
                 {alts.length > 0 && <span className="block text-sm text-neutral-500">Remplacement possible : {alts.join(', ')}</span>}

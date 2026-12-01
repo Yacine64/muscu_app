@@ -7,7 +7,7 @@ import { Button } from '../components/ui'
 import { db } from '../db/db'
 import { abandonSession, finishSession } from '../db/sessions'
 import type { Exercise, SessionEntry, SessionSet, Settings, WorkoutSession } from '../db/types'
-import { kgUnit } from '../lib/dumbbells'
+import { kgFieldLabel, kgUnit } from '../lib/dumbbells'
 import { EQUIPMENT_LABELS } from '../lib/equipment'
 import { formatLine, formatRest, newLine, sideLabel } from '../lib/programs'
 import { askNotificationPermission, restTimer } from '../lib/restTimer'
@@ -376,6 +376,7 @@ function ExerciseCard({
       )}
 
       {/* Toutes les séries l'une sous l'autre : vue d'ensemble, ✓ valide et lance le repos. */}
+      {!timed && entry.equipment === 'barre' && <p className="mt-2 text-sm text-neutral-300">Charge : {unit}</p>}
       <ol className="mt-2 space-y-2">
         {entry.sets.map((s, i) => (
           <li
@@ -413,7 +414,7 @@ function ExerciseCard({
             ) : (
               <div className="grid grid-cols-[1.75rem_1fr_1fr_4rem] items-end gap-2">
                 <span className="pb-4 text-center text-lg font-bold text-neutral-400">{i + 1}</span>
-                <NumberField big decimal label={unit} value={s.weightKg} onChange={(n) => setSet(i, { weightKg: n })} />
+                <NumberField big decimal label={kgFieldLabel(entry.equipment)} value={s.weightKg} onChange={(n) => setSet(i, { weightKg: n })} />
                 <NumberField big label={target.perSide ? `reps / ${sideLabel(target)}` : 'reps'} value={s.reps} onChange={(n) => setSet(i, { reps: n })} />
                 <button
                   type="button"

@@ -1,9 +1,15 @@
 import type { Equipment, SessionSet, WorkoutSession } from '../db/types'
 import { roundKg } from './session'
 
-/** Unité affichée à côté d'une charge : « kg / haltère » aux haltères (poids d'un seul haltère). */
+/**
+ * Unité affichée à côté d'une charge :
+ * - haltères : « kg / haltère » (poids d'un seul haltère) ;
+ * - barre : « kg total (barre comprise) » (la charge saisie est le total, barre comprise).
+ */
 export function kgUnit(equipment: Equipment | undefined): string {
-  return equipment === 'halteres' ? 'kg / haltère' : 'kg'
+  if (equipment === 'halteres') return 'kg / haltère'
+  if (equipment === 'barre') return 'kg total (barre comprise)'
+  return 'kg'
 }
 
 export type DumbbellDecision = 'halved' | 'kept'
@@ -52,4 +58,9 @@ export function halveDumbbellWeights(sessions: WorkoutSession[], exerciseIds: st
     if (touched) changed.push({ ...s, entries })
   }
   return changed
+}
+
+/** Libellé court pour les champs de saisie (le libellé complet est affiché une fois au-dessus des séries). */
+export function kgFieldLabel(equipment: Equipment | undefined): string {
+  return equipment === 'barre' ? 'kg total' : kgUnit(equipment)
 }
