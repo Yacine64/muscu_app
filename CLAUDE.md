@@ -96,6 +96,7 @@ Unités : kg et cm. Ids : UUID. Dates : ISO.
 - **Sauvegarde** : fichier `muscu-sauvegarde-AAAA-MM-JJ.json` = `{ app: 'muscu', schemaVersion, exportedAt, data: { 8 tables } }`. « ⬇ Enregistrer » (Téléchargements) et « ↗ Envoyer » (partage Android : Drive, mail) si disponible. Restaurer : vérification du fichier, résumé (date, nombre d'éléments), confirmation, puis **remplacement de toutes les données** (transaction unique). Fichier d'une version plus récente refusé ; plus ancien mis à niveau. Rappel sur l'accueil si jamais sauvegardé (et des données existent) ou plus de 14 jours.
 - **Pas de séries d'échauffement** dans l'app (choix de l'utilisateur).
 - **Recherche** : chaque mot tapé doit apparaître dans le nom, dans n'importe quel ordre (« tirage large »).
+- **Corrections du 15/12 (audit)** : pas de suggestion d'augmentation si la fois précédente compte moins de séries que prévu (`entries[].target.sets`, copié depuis le modèle) ; « Retirer » un exercice qui a des séries validées demande confirmation ; « − Série » ne supprime pas une série validée (la dé-valider d'abord) ; charges et reps négatives refusées. **Séance oubliée** : `lastActivityAt` noté à chaque saisie ; si on termine plus de 3 h après la dernière saisie, la fin retenue est la dernière saisie (`endTime`), et l'accueil prévient (`isForgotten`).
 
 ## Hors V1 (à ne pas développer, mais ne pas bloquer)
 

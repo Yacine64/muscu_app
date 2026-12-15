@@ -40,7 +40,7 @@ export default function NumberField({
             const t = e.target.value
             setText(t)
             const n = Number(t.replace(',', '.'))
-            if (t.trim() !== '' && Number.isFinite(n)) {
+            if (t.trim() !== '' && Number.isFinite(n) && n >= 0) {
               setLastValue(n)
               onChange(n)
             }

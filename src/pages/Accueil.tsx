@@ -9,7 +9,7 @@ import { formatLine, formatRest } from '../lib/programs'
 import { currentAverage7, latest, toDay } from '../lib/progress'
 import { daysSinceBackup, needsBackupReminder } from '../lib/backup'
 import { runsThisWeek } from '../lib/runs'
-import { formatKg, nextTemplateId, sessionsThisWeek } from '../lib/session'
+import { formatKg, isForgotten, nextTemplateId, sessionsThisWeek } from '../lib/session'
 
 export default function Accueil() {
   return (
@@ -87,6 +87,12 @@ function HomeContent() {
         <section className="rounded-3xl border border-lime-700 bg-lime-950/40 p-5">
           <p className="text-sm uppercase tracking-wide text-lime-300">Séance en cours</p>
           <h2 className="mt-1 text-2xl font-bold">{active.templateName ?? 'Séance'}</h2>
+          {isForgotten(active, new Date().toISOString()) && (
+            <p className="mt-2 text-amber-200">
+              Commencée le {new Date(active.startedAt).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} et plus rien saisi
+              depuis 3 h : pense à la terminer. L’heure de fin retenue sera celle de ta dernière saisie.
+            </p>
+          )}
           <Button className="mt-4 w-full" onClick={() => navigate('/seance')}>
             Reprendre
           </Button>

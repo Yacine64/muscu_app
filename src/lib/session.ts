@@ -50,6 +50,8 @@ export function suggestProgression(
   assisted = false,
 ): Suggestion | null {
   if (!previous || !target || previous.sets.length === 0) return null
+  // Séance précédente incomplète (moins de séries que prévu) : pas d'augmentation.
+  if (target.sets && previous.sets.length < target.sets) return null
   if (target.isTimed) {
     const ok = previous.sets.every((s) => (s.durationSec ?? 0) >= target.repsMax)
     if (!ok) return null
@@ -86,9 +88,10 @@ export function prefillSets(count: number, target: SessionEntry['target'], previ
 }
 
 export function targetFromLine(
-  line: Pick<TemplateExercise, 'repsMin' | 'repsMax' | 'restSeconds' | 'isTimed' | 'perSide' | 'sideUnit' | 'alternativeIds'>,
+  line: Pick<TemplateExercise, 'repsMin' | 'repsMax' | 'restSeconds' | 'isTimed' | 'perSide' | 'sideUnit' | 'alternativeIds'> & { sets?: number },
 ): EntryTarget {
   return {
+    ...(line.sets ? { sets: line.sets } : {}),
     repsMin: line.repsMin,
     repsMax: line.repsMax,
     restSeconds: line.restSeconds,
@@ -212,11 +215,28 @@ export function recordsBeaten(
   return out
 }
 
+/** Au-delà de ce délai sans saisie, on considère que la séance a été oubliée (pas terminée dans l'app). */
+export const FORGOTTEN_AFTER_MS = 3 * 3600_000
+
+/** La séance est-elle restée ouverte sans saisie depuis plus de 3 h ? */
+export function isForgotten(s: WorkoutSession, now: string): boolean {
+  const last = Date.parse(s.lastActivityAt ?? s.startedAt)
+  return !s.endedAt && Date.parse(now) - last > FORGOTTEN_AFTER_MS
+}
+
+/**
+ * Heure de fin : maintenant, sauf si la séance a été oubliée (terminée des heures plus tard) :
+ * on prend alors l'heure de la dernière saisie, pour que la durée et la date restent justes.
+ */
+export function endTime(s: WorkoutSession, now: string): string {
+  return isForgotten(s, now) ? (s.lastActivityAt ?? s.startedAt) : now
+}
+
 /** À la fin : on ne garde que les séries validées et les exercices où au moins une série a été faite. */
 export function finalizeSession(s: WorkoutSession, now: string): WorkoutSession {
   return {
     ...s,
-    endedAt: now,
+    endedAt: endTime(s, now),
     // Une entrée par matériel réellement utilisé : historique, records et valeurs pré-remplies restent séparés.
     entries: s.entries.flatMap((e) => {
       const { otherSets: _o, ...base } = e

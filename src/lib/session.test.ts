@@ -195,3 +195,26 @@ describe('validation d’une série', () => {
     expect(validateSet(sets, 0, false)).toEqual([set(60, 10, false), set(0, 8, false)])
   })
 })
+
+describe('corrections du 15/12', () => {
+  it('pas d’augmentation si la fois précédente a moins de séries que prévu', () => {
+    const p = { date: 'x', sets: [set(60, 10)] }
+    expect(suggestProgression(p, { ...target, sets: 3 }, 'barre', S)).toBeNull()
+    expect(suggestProgression({ date: 'x', sets: [set(60, 10), set(60, 10), set(60, 10)] }, { ...target, sets: 3 }, 'barre', S)).toMatchObject({
+      weightKg: 62.5,
+    })
+  })
+
+  it('le nombre de séries prévu est copié dans l’objectif', () => {
+    const e = buildEntry({ id: 'ex', equipment: ['barre'] }, { sets: 4, repsMin: 8, repsMax: 10, restSeconds: 90 }, [])
+    expect(e.target?.sets).toBe(4)
+  })
+
+  it('séance oubliée : la fin retenue est la dernière saisie', () => {
+    const s: WorkoutSession = { id: 'a', startedAt: '2026-12-10T17:00:00Z', lastActivityAt: '2026-12-10T18:05:00Z', entries: [] }
+    expect(finalizeSession(s, '2026-12-11T08:00:00Z').endedAt).toBe('2026-12-10T18:05:00Z')
+    expect(finalizeSession(s, '2026-12-10T18:30:00Z').endedAt).toBe('2026-12-10T18:30:00Z')
+    // Ancienne séance sans dernière saisie : on se rabat sur le début.
+    expect(finalizeSession({ ...s, lastActivityAt: undefined }, '2026-12-11T08:00:00Z').endedAt).toBe('2026-12-10T17:00:00Z')
+  })
+})
