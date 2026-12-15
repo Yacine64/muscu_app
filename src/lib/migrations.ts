@@ -1,4 +1,4 @@
-import { buildTemplates, HAUT_BAS, HAUT_BAS_NAME, type TemplateDef } from '../db/seed'
+import { buildTemplates, HAUT_BAS, HAUT_BAS_NAME, HAUT_BAS_V2, HAUT_BAS_V2_NAME, type TemplateDef } from '../db/seed'
 import type { Exercise, Program, WorkoutSession, WorkoutTemplate } from '../db/types'
 import { normalize } from './text'
 
@@ -120,19 +120,44 @@ export function addHautBasProgram(
   data: { exercises: Exercise[]; templates: WorkoutTemplate[]; programs: Program[] },
   newId: () => string,
 ): { templates: WorkoutTemplate[]; programs: Program[]; added: boolean } {
+  return addProgram(data, HAUT_BAS, HAUT_BAS_NAME, newId)
+}
+
+/**
+ * Mise à jour v12 (15/12) : ajoute les 4 séances du « Programme Haut / Bas v2 – silhouette » et ce programme,
+ * qui devient le programme actif. Les autres programmes, séances et l'historique ne sont pas modifiés.
+ * Rien n'est fait si la séance « Séance 1 – Haut A (pecs, dos) » existe déjà.
+ */
+export function addHautBasV2Program(
+  data: { exercises: Exercise[]; templates: WorkoutTemplate[]; programs: Program[] },
+  newId: () => string,
+): { templates: WorkoutTemplate[]; programs: Program[]; added: boolean } {
+  return addProgram(data, HAUT_BAS_V2, HAUT_BAS_V2_NAME, newId)
+}
+
+/**
+ * Ajoute un programme (et ses séances) qui devient le programme actif ; les exercices sont retrouvés par leur nom,
+ * donc l'historique (charges, records) continue. Ne fait rien si la première séance existe déjà.
+ */
+function addProgram(
+  data: { exercises: Exercise[]; templates: WorkoutTemplate[]; programs: Program[] },
+  defsIn: TemplateDef[],
+  programName: string,
+  newId: () => string,
+): { templates: WorkoutTemplate[]; programs: Program[]; added: boolean } {
   const key = (name: string) => normalize(name)
-  if (data.templates.some((t) => key(t.name) === key(HAUT_BAS[0].name))) return { ...data, added: false }
+  if (data.templates.some((t) => key(t.name) === key(defsIn[0].name))) return { ...data, added: false }
   const idOf = (name: string) =>
     (data.exercises.find((e) => key(e.name) === key(name) && !e.isCustom) ?? data.exercises.find((e) => key(e.name) === key(name)))?.id
   // Par sécurité, une ligne dont l'exercice est introuvable est ignorée (au lieu de bloquer la mise à jour).
-  const defs: TemplateDef[] = HAUT_BAS.map((d) => ({
+  const defs: TemplateDef[] = defsIn.map((d) => ({
     ...d,
     lines: d.lines
       .filter(([name]) => idOf(name))
       .map(([n, a, b, c, r, o]) => [n, a, b, c, r, o && { ...o, alternatives: o.alternatives?.filter((x) => idOf(x)) }] as TemplateDef['lines'][number]),
   }))
   const created = buildTemplates(defs, idOf, newId)
-  const program: Program = { id: newId(), name: HAUT_BAS_NAME, isActive: true, templateIds: created.map((t) => t.id) }
+  const program: Program = { id: newId(), name: programName, isActive: true, templateIds: created.map((t) => t.id) }
   return {
     templates: [...data.templates, ...created],
     programs: [...data.programs.map((p) => ({ ...p, isActive: false })), program],
