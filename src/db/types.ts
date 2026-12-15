@@ -55,6 +55,7 @@ export interface SessionSet {
 
 /** Objectif copié depuis la séance modèle au démarrage (la séance modèle peut changer ensuite). */
 export interface EntryTarget {
+  sets?: number // nombre de séries prévu (absent dans les séances d'avant le 15/12)
   repsMin: number // en secondes si isTimed
   repsMax: number
   restSeconds: number
@@ -81,6 +82,7 @@ export interface WorkoutSession {
   templateName?: string // gardé pour l'historique, même si la séance modèle est supprimée
   startedAt: string
   endedAt?: string // vide = séance en cours
+  lastActivityAt?: string // dernière saisie pendant la séance (sert si on oublie de la terminer)
   note?: string
   entries: SessionEntry[]
 }

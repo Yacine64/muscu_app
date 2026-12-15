@@ -47,7 +47,7 @@ export default function SeanceEnCours({
   const [session, setSession] = useState(initial)
   const [index, setIndex] = useState(() => firstUnfinishedIndex(initial))
   const [picker, setPicker] = useState<null | 'add' | 'replace'>(null)
-  const [confirm, setConfirm] = useState<null | 'finish' | 'abandon'>(null)
+  const [confirm, setConfirm] = useState<null | 'finish' | 'abandon' | 'remove'>(null)
   const [notif, setNotif] = useState(() => ('Notification' in window ? Notification.permission : 'denied'))
   const [minutes, setMinutes] = useState(0)
   const byId = useMemo(() => new Map(exercises.map((e) => [e.id, e])), [exercises])
@@ -64,8 +64,9 @@ export default function SeanceEnCours({
 
   // Sauvegarde continue : chaque changement est écrit tout de suite dans la base.
   function save(next: WorkoutSession) {
-    setSession(next)
-    void db.sessions.put(next)
+    const stamped = { ...next, lastActivityAt: new Date().toISOString() }
+    setSession(stamped)
+    void db.sessions.put(stamped)
   }
   function updateEntry(i: number, entry: SessionEntry) {
     save({ ...session, entries: session.entries.map((e, j) => (j === i ? entry : e)) })
@@ -103,6 +104,11 @@ export default function SeanceEnCours({
       setIndex(at)
     }
     setPicker(null)
+  }
+
+  function removeCurrent() {
+    save({ ...session, entries: session.entries.filter((_, j) => j !== index) })
+    setIndex(Math.max(0, Math.min(index, session.entries.length - 2)))
   }
 
   const allDone = !!entry && entry.sets.length > 0 && entry.sets.every((s) => s.done)
@@ -196,10 +202,7 @@ export default function SeanceEnCours({
             </Button>
             <Button
               variant="secondary"
-              onClick={() => {
-                save({ ...session, entries: session.entries.filter((_, j) => j !== index) })
-                setIndex(Math.max(0, Math.min(index, session.entries.length - 2)))
-              }}
+              onClick={() => (setsByEquipment(entry).some(([, sets]) => sets.some((x) => x.done)) ? setConfirm('remove') : removeCurrent())}
             >
               Retirer
             </Button>
@@ -256,12 +259,14 @@ export default function SeanceEnCours({
         <div className="fixed inset-0 z-30 flex items-start bg-black/60 p-4 pt-24" role="dialog">
           <div className="w-full space-y-4 rounded-3xl bg-neutral-900 p-5">
             <p className="text-xl font-semibold">
-              {confirm === 'finish' ? 'Terminer la séance ?' : 'Abandonner la séance ?'}
+              {confirm === 'finish' ? 'Terminer la séance ?' : confirm === 'remove' ? 'Retirer cet exercice ?' : 'Abandonner la séance ?'}
             </p>
             <p className="text-neutral-300">
               {confirm === 'finish'
                 ? 'Les séries non validées ne seront pas enregistrées.'
-                : 'Tout ce qui a été saisi pendant cette séance sera effacé.'}
+                : confirm === 'remove'
+                  ? 'Ses séries déjà validées seront effacées de la séance.'
+                  : 'Tout ce qui a été saisi pendant cette séance sera effacé.'}
             </p>
             <div className="grid grid-cols-2 gap-3">
               <Button variant="secondary" onClick={() => setConfirm(null)}>
@@ -270,6 +275,11 @@ export default function SeanceEnCours({
               <Button
                 variant={confirm === 'finish' ? 'primary' : 'danger'}
                 onClick={async () => {
+                  if (confirm === 'remove') {
+                    removeCurrent()
+                    setConfirm(null)
+                    return
+                  }
                   restTimer.skip()
                   stopwatch.cancel()
                   if (confirm === 'finish') {
@@ -281,7 +291,7 @@ export default function SeanceEnCours({
                   }
                 }}
               >
-                {confirm === 'finish' ? 'Terminer' : 'Abandonner'}
+                {confirm === 'finish' ? 'Terminer' : confirm === 'remove' ? 'Retirer' : 'Abandonner'}
               </Button>
             </div>
           </div>
@@ -508,7 +518,8 @@ function ExerciseCard({
         </Button>
         <Button
           variant="secondary"
-          disabled={entry.sets.length === 0}
+          // Une série validée ne s'efface pas d'un tap : il faut d'abord la dé-valider (✓).
+          disabled={entry.sets.length === 0 || !!entry.sets[entry.sets.length - 1]?.done}
           onClick={() => onChange({ ...entry, sets: entry.sets.slice(0, -1) })}
         >
           − Série
