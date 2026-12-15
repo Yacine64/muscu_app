@@ -6,7 +6,7 @@ import { useLiveQuery } from '../db/useLiveQuery'
 import { kgUnit } from '../lib/dumbbells'
 import { EQUIPMENT_LABELS } from '../lib/equipment'
 import { equipmentsUsed, exerciseSeries, personalRecord } from '../lib/progress'
-import { formatKg } from '../lib/session'
+import { formatKg, formatSet } from '../lib/session'
 import TimeChart from './TimeChart'
 import { Chip } from './ui'
 
@@ -73,7 +73,7 @@ export default function ExerciseProgress({ exercise }: { exercise: Exercise }) {
             <li key={p.sessionId}>
               <Link to={`/progres/seance/${p.sessionId}`} className="block rounded-2xl bg-neutral-900 p-3 active:bg-neutral-800">
                 <span className="block text-sm text-neutral-400">{dateFr(p.date)}</span>
-                <span>{p.sets.map((s) => (timed ? `${s.durationSec ?? 0} s` : `${formatKg(s.weightKg)} × ${s.reps}`)).join(' · ')}</span>
+                <span>{p.sets.map((s) => formatSet({ ...s, done: true }, timed)).join(' · ')}</span>
               </Link>
             </li>
           ))}

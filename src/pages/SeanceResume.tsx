@@ -9,7 +9,7 @@ import PageHeader from '../components/PageHeader'
 import { db } from '../db/db'
 import { useLiveQuery } from '../db/useLiveQuery'
 import { EQUIPMENT_LABELS } from '../lib/equipment'
-import { changeEntryExercise, changeSetEquipment, durationMinutes, formatKg, recordsBeaten, sessionVolume } from '../lib/session'
+import { changeEntryExercise, changeSetEquipment, durationMinutes, formatKg, formatSet, recordsBeaten, sessionVolume } from '../lib/session'
 
 export default function SeanceResume() {
   const { id = '' } = useParams()
@@ -89,7 +89,7 @@ export default function SeanceResume() {
                     {name(e.exerciseId)} <span className="font-normal text-neutral-400">· {EQUIPMENT_LABELS[e.equipment]}</span>
                   </span>
                   <span className="block text-neutral-400">
-                    {e.sets.map((x) => (e.target?.isTimed ? `${x.durationSec ?? 0} s` : `${formatKg(x.weightKg)} × ${x.reps}`)).join(' · ')}
+                    {e.sets.map((x) => formatSet(x, !!e.target?.isTimed)).join(' · ')}
                     {!e.target?.isTimed ? ` (${kgUnit(e.equipment)})` : ''}
                   </span>
                   {fixing === i && (

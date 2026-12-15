@@ -63,7 +63,7 @@ export interface ExercisePoint {
   bestKg: number // charge max (ou charge min pour une machine d'assistance)
   volume: number // somme charge × reps
   bestDurationSec: number // pour les exercices chronométrés
-  sets: { weightKg: number; reps: number; durationSec?: number }[]
+  sets: { weightKg: number; reps: number; durationSec?: number; rir?: number }[]
 }
 
 /** Un point par séance terminée où l'exercice a été fait avec ce matériel (du plus ancien au plus récent). */
@@ -83,7 +83,12 @@ export function exerciseSeries(sessions: WorkoutSession[], exerciseId: string, e
           bestKg: assisted ? Math.min(...weights) : Math.max(...weights),
           volume: roundKg(entries.reduce((a, e) => a + entryVolume({ ...e, target: e.target ? { ...e.target, isTimed: false } : e.target }), 0)),
           bestDurationSec: Math.max(0, ...sets.map((x) => x.durationSec ?? 0)),
-          sets: sets.map(({ weightKg, reps, durationSec }) => ({ weightKg, reps, ...(durationSec !== undefined ? { durationSec } : {}) })),
+          sets: sets.map(({ weightKg, reps, durationSec, rir }) => ({
+            weightKg,
+            reps,
+            ...(durationSec !== undefined ? { durationSec } : {}),
+            ...(rir !== undefined ? { rir } : {}),
+          })),
         },
       ]
     })

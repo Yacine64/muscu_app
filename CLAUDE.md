@@ -98,6 +98,7 @@ Unités : kg et cm. Ids : UUID. Dates : ISO.
 - **Pas de séries d'échauffement** dans l'app (choix de l'utilisateur).
 - **Recherche** : chaque mot tapé doit apparaître dans le nom, dans n'importe quel ordre (« tirage large »).
 - **Corrections du 15/12 (audit)** : pas de suggestion d'augmentation si la fois précédente compte moins de séries que prévu (`entries[].target.sets`, copié depuis le modèle) ; « Retirer » un exercice qui a des séries validées demande confirmation ; « − Série » ne supprime pas une série validée (la dé-valider d'abord) ; charges et reps négatives refusées. **Séance oubliée** : `lastActivityAt` noté à chaque saisie ; si on termine plus de 3 h après la dernière saisie, la fin retenue est la dernière saisie (`endTime`), et l'accueil prévient (`isForgotten`).
+- **RIR (répétitions en réserve, 15/12)** : `SessionSet.rir` facultatif (0 = échec, 3 = « 3+ ») ; sous chaque série non chronométrée, puces « En réserve : Échec · 1 · 2 · 3+ » (un 2e tap enlève). Règle de sécurité : si le haut de fourchette est atteint mais qu'une série de la fois précédente était à RIR 0, pas d'augmentation, suggestion `hold` (« garde la charge, vise 1 à 2 reps en réserve ») ; RIR non renseigné = comportement d'avant. Le RIR est affiché « 60 × 10 (RIR 1) » (`formatSet`) dans la dernière fois, le résumé et l'historique ; il n'est pas recopié dans les séries suivantes ni par « + Série ».
 
 ## Hors V1 (à ne pas développer, mais ne pas bloquer)
 

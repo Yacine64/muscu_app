@@ -50,6 +50,7 @@ export interface SessionSet {
   weightKg: number
   reps: number
   durationSec?: number
+  rir?: number // répétitions en réserve ressenties (0 = échec, 3 = 3 ou plus) ; facultatif
   done: boolean
 }
 

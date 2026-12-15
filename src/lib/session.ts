@@ -33,10 +33,24 @@ export function incrementFor(equipment: Equipment, settings: Pick<Settings, 'inc
 
 export const DURATION_STEP_SEC = 5
 
+/** Il faut au moins 1 répétition en réserve sur chaque série pour proposer d'augmenter. */
+export const MIN_RIR_TO_PROGRESS = 1
+
+/** Choix proposés pour le RIR : 0 (échec), 1, 2, 3 (= 3 ou plus). */
+export const RIR_CHOICES = [0, 1, 2, 3] as const
+export const rirLabel = (rir: number) => (rir >= 3 ? '3+' : String(rir))
+
+/** « 60 × 10 », « 60 × 10 (RIR 1) » ou « 45 s ». */
+export function formatSet(s: SessionSet, timed = false): string {
+  if (timed) return `${s.durationSec ?? 0} s`
+  return `${formatKg(s.weightKg)} × ${s.reps}${s.rir !== undefined ? ` (RIR ${rirLabel(s.rir)})` : ''}`
+}
+
 export type Suggestion =
   | { kind: 'weight'; weightKg: number; increment: number }
   | { kind: 'duration'; durationSec: number; increment: number }
   | { kind: 'bodyweight' } // haut de fourchette atteint, mais rien à charger
+  | { kind: 'hold' } // haut de fourchette atteint, mais au moins une série à l'échec (RIR 0) : garder la charge
 
 /**
  * Suggestion de progression : si toutes les séries de la fois précédente ont atteint
@@ -59,6 +73,8 @@ export function suggestProgression(
     return { kind: 'duration', durationSec: best + DURATION_STEP_SEC, increment: DURATION_STEP_SEC }
   }
   if (!previous.sets.every((s) => s.reps >= target.repsMax)) return null
+  // Règle de sécurité : jamais de hausse de charge après une séance où une série était à l'échec.
+  if (previous.sets.some((s) => s.rir !== undefined && s.rir < MIN_RIR_TO_PROGRESS)) return { kind: 'hold' }
   const inc = incrementFor(equipment, settings)
   if (inc === null) return { kind: 'bodyweight' }
   if (assisted) {
