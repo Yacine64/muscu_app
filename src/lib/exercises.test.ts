@@ -12,12 +12,13 @@ const seed = buildSeed(fakeId)
 const names = (list: Exercise[]) => list.map((e) => e.name).sort()
 
 describe('données de départ', () => {
-  it('contient 35 exercices, le programme A/B/C et le programme Haut / Bas (actif)', () => {
+  it('contient 35 exercices, le programme A/B/C, Haut / Bas et Haut / Bas v2 (actif)', () => {
     expect(seed.exercises).toHaveLength(35)
-    expect(seed.templates.map((t) => t.exercises.length)).toEqual([6, 6, 6, 7, 6, 7, 6])
+    expect(seed.templates.map((t) => t.exercises.length)).toEqual([6, 6, 6, 7, 6, 7, 6, 6, 5, 7, 5])
     expect(seed.programs.map((p) => [p.name, p.isActive, p.templateIds.length])).toEqual([
       ['Programme A / B / C', false, 3],
-      ['Programme Haut / Bas', true, 4],
+      ['Programme Haut / Bas', false, 4],
+      ['Programme Haut / Bas v2 – silhouette', true, 4],
     ])
     expect(seed.programs[0].templateIds).toEqual(seed.templates.slice(0, 3).map((t) => t.id))
   })

@@ -96,6 +96,57 @@ export const HAUT_BAS: TemplateDef[] = [
   },
 ]
 
+/**
+ * Programme Haut / Bas v2 – silhouette (15/12), 4 séances : lundi, mardi, jeudi, samedi ; programme actif.
+ * Repris tel quel du fichier JSON fourni par l'utilisateur (programme-haut-bas-v2.json).
+ */
+export const HAUT_BAS_V2_NAME = 'Programme Haut / Bas v2 – silhouette'
+export const HAUT_BAS_V2: TemplateDef[] = [
+  {
+    name: 'Séance 1 – Haut A (pecs, dos)',
+    lines: [
+      ['Développé couché', 3, 8, 10, 150],
+      ['Tirage vertical prise large', 3, 8, 10, 120],
+      ['Développé incliné aux haltères', 3, 10, 12, 120],
+      ['Rowing assis à la poulie', 3, 10, 12, 90],
+      ['Élévations latérales', 3, 12, 15, 60],
+      ['Face pull', 3, 15, 20, 60, { alternatives: ['Oiseau à la machine'] }],
+    ],
+  },
+  {
+    name: 'Séance 2 – Bas A (quadriceps)',
+    lines: [
+      ['Presse à cuisses', 3, 10, 12, 150],
+      ['Fentes bulgares', 2, 10, 12, 120, { perSide: 'jambe' }],
+      ['Leg extension', 3, 12, 15, 90],
+      ['Leg curl assis', 3, 10, 12, 90],
+      ['Gainage (planche)', 3, 30, 45, 60, { timed: true }],
+    ],
+  },
+  {
+    name: 'Séance 3 – Haut B (pecs, dos, bras)',
+    lines: [
+      ['Développé incliné', 3, 8, 10, 150],
+      ['Tirage vertical prise serrée', 3, 8, 10, 120],
+      ['Écartés à la poulie', 3, 12, 15, 90, { alternatives: ['Pec deck'] }],
+      ['Rowing un bras avec haltère', 3, 10, 12, 90, { perSide: 'bras', alternatives: ['Rowing assis à la poulie'] }],
+      ['Élévations latérales', 3, 12, 15, 60],
+      ['Extensions triceps à la poulie', 2, 12, 15, 60],
+      ['Curl biceps aux haltères', 2, 10, 12, 60],
+    ],
+  },
+  {
+    name: 'Séance 4 – Bas B (fessiers, ischios)',
+    lines: [
+      ['Hip thrust', 3, 8, 12, 120],
+      ['Soulevé de terre jambes tendues', 3, 8, 10, 150, { alternatives: ['Hyperextensions'] }],
+      ['Presse à cuisses', 2, 12, 15, 120],
+      ['Leg curl assis', 3, 10, 12, 90],
+      ['Mollets debout', 3, 12, 15, 60],
+    ],
+  },
+]
+
 /** Crée des séances modèles à partir de leurs définitions (exercices retrouvés par leur nom). */
 export function buildTemplates(defs: TemplateDef[], idOf: (name: string) => string | undefined, newId: () => string): WorkoutTemplate[] {
   return defs.map((t) => ({
@@ -156,11 +207,13 @@ export function buildSeed(newId: () => string = () => crypto.randomUUID()) {
   const idOf = (name: string) => byName.get(name)
   const abc = buildTemplates(PROGRAM, idOf, newId)
   const hautBas = buildTemplates(HAUT_BAS, idOf, newId)
-  const templates: WorkoutTemplate[] = [...abc, ...hautBas]
+  const hautBasV2 = buildTemplates(HAUT_BAS_V2, idOf, newId)
+  const templates: WorkoutTemplate[] = [...abc, ...hautBas, ...hautBasV2]
 
   const programs: Program[] = [
     { id: newId(), name: 'Programme A / B / C', isActive: false, templateIds: abc.map((t) => t.id) },
-    { id: newId(), name: HAUT_BAS_NAME, isActive: true, templateIds: hautBas.map((t) => t.id) },
+    { id: newId(), name: HAUT_BAS_NAME, isActive: false, templateIds: hautBas.map((t) => t.id) },
+    { id: newId(), name: HAUT_BAS_V2_NAME, isActive: true, templateIds: hautBasV2.map((t) => t.id) },
   ]
 
   return { exercises, templates, programs, settings: DEFAULT_SETTINGS }

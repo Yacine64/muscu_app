@@ -59,8 +59,8 @@ describe('Programme Haut / Bas (26/11)', () => {
   it('affiche « 2 min 30 » pour 150 s', () => expect(formatRest(150)).toBe('2 min 30'))
 
   it('la prochaine séance proposée est la Séance 1', () => {
-    const active = seed.programs.find((p) => p.isActive)
-    expect(tpl('Séance 1 – Haut A').id).toBe(nextTemplateId(active, []))
+    const program = seed.programs.find((p) => p.name === 'Programme Haut / Bas')
+    expect(tpl('Séance 1 – Haut A').id).toBe(nextTemplateId(program, []))
   })
 
   it('fentes bulgares en séance : « / jambe », volume × 2 (jamais × 4)', () => {

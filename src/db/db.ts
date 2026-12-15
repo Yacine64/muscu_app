@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import { applyDetail, findDetail } from '../lib/exerciseDetails'
-import { addHautBasProgram, calfRaisesWithDumbbells, migrateV5, migrateV8, missingSeedExercises } from '../lib/migrations'
+import { addHautBasProgram, addHautBasV2Program, calfRaisesWithDumbbells, migrateV5, migrateV8, missingSeedExercises } from '../lib/migrations'
 import { buildSeed } from './seed'
 import type { BodyWeight, Exercise, Measurement, Program, Run, Settings, WorkoutSession, WorkoutTemplate } from './types'
 
@@ -9,7 +9,7 @@ import type { BodyWeight, Exercise, Measurement, Program, Run, Settings, Workout
  * Pour changer le schéma plus tard (ex. alimentation), ajouter un `this.version(2).stores({...})`
  * sans modifier la version 1 : Dexie migre les données existantes sans rien perdre.
  */
-export const SCHEMA_VERSION = 11
+export const SCHEMA_VERSION = 12
 
 export class MuscuDB extends Dexie {
   exercises!: EntityTable<Exercise, 'id'>
@@ -146,6 +146,21 @@ export class MuscuDB extends Dexie {
       .stores({})
       .upgrade(async (tx) => {
         await tx.table('exercises').bulkPut(calfRaisesWithDumbbells(await tx.table('exercises').toArray()))
+      })
+
+    // v12 : Programme Haut / Bas v2 – silhouette (4 séances), devient le programme actif ; rien d'autre ne change.
+    this.version(12)
+      .stores({})
+      .upgrade(async (tx) => {
+        const [exercises, templates, programs] = await Promise.all([
+          tx.table('exercises').toArray(),
+          tx.table('templates').toArray(),
+          tx.table('programs').toArray(),
+        ])
+        const r = addHautBasV2Program({ exercises, templates, programs }, () => crypto.randomUUID())
+        if (!r.added) return
+        await tx.table('templates').bulkPut(r.templates)
+        await tx.table('programs').bulkPut(r.programs)
       })
 
     // Exécuté une seule fois, à la création de la base sur le téléphone.
