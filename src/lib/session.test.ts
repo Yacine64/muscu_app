@@ -8,6 +8,7 @@ import {
   findPrevious,
   firstUnfinishedIndex,
   formatKg,
+  formatSet,
   nextTemplateId,
   prefillSets,
   recordsBeaten,
@@ -216,5 +217,36 @@ describe('corrections du 15/12', () => {
     expect(finalizeSession(s, '2026-12-10T18:30:00Z').endedAt).toBe('2026-12-10T18:30:00Z')
     // Ancienne séance sans dernière saisie : on se rabat sur le début.
     expect(finalizeSession({ ...s, lastActivityAt: undefined }, '2026-12-11T08:00:00Z').endedAt).toBe('2026-12-10T17:00:00Z')
+  })
+})
+
+describe('RIR (répétitions en réserve)', () => {
+  const t3 = { ...target, sets: 3 }
+  const r = (weightKg: number, reps: number, rir?: number) => ({ weightKg, reps, done: true, ...(rir !== undefined ? { rir } : {}) })
+
+  it('une série à l’échec (RIR 0) → garder la charge, pas d’augmentation', () => {
+    expect(suggestProgression({ date: 'x', sets: [r(60, 10, 2), r(60, 10, 1), r(60, 10, 0)] }, t3, 'barre', S)).toEqual({ kind: 'hold' })
+  })
+
+  it('au moins 1 rep en réserve partout → augmentation normale', () => {
+    expect(suggestProgression({ date: 'x', sets: [r(60, 10, 2), r(60, 10, 1), r(60, 10, 1)] }, t3, 'barre', S)).toMatchObject({ kind: 'weight', weightKg: 62.5 })
+  })
+
+  it('RIR non renseigné → comme avant', () => {
+    expect(suggestProgression({ date: 'x', sets: [r(60, 10), r(60, 10, 3), r(60, 10)] }, t3, 'barre', S)).toMatchObject({ kind: 'weight' })
+  })
+
+  it('haut de fourchette pas atteint → rien, même à l’échec', () => {
+    expect(suggestProgression({ date: 'x', sets: [r(60, 10, 0), r(60, 9, 0), r(60, 8, 0)] }, t3, 'barre', S)).toBeNull()
+  })
+
+  it('aussi pour la machine d’assistance', () => {
+    expect(suggestProgression({ date: 'x', sets: [r(30, 10, 0)] }, target, 'machine', S, true)).toEqual({ kind: 'hold' })
+  })
+
+  it('affichage', () => {
+    expect(formatSet(r(62.5, 10, 1))).toBe('62,5 × 10 (RIR 1)')
+    expect(formatSet(r(62.5, 10, 3))).toBe('62,5 × 10 (RIR 3+)')
+    expect(formatSet(r(62.5, 10))).toBe('62,5 × 10')
   })
 })

@@ -17,6 +17,9 @@ import {
   findPrevious,
   firstUnfinishedIndex,
   formatKg,
+  formatSet,
+  RIR_CHOICES,
+  rirLabel,
   suggestProgression,
   targetFromLine,
   replaceEntry,
@@ -342,10 +345,10 @@ function ExerciseCard({
   const target = entry.target ?? targetFromLine(newLine(entry.exerciseId, 90))
   const setSet = (i: number, patch: Partial<SessionSet>) => onChange({ ...entry, sets: entry.sets.map((s, j) => (j === i ? { ...s, ...patch } : s)) })
   const unit = kgUnit(entry.equipment)
-  const fmtSet = (s: SessionSet) => (timed ? `${s.durationSec ?? 0} s` : `${formatKg(s.weightKg)} × ${s.reps}`)
+  const fmtSet = (s: SessionSet) => formatSet(s, timed)
 
   function applySuggestion() {
-    if (!suggestion || suggestion.kind === 'bodyweight') return
+    if (!suggestion || (suggestion.kind !== 'weight' && suggestion.kind !== 'duration')) return
     onChange({
       ...entry,
       sets: entry.sets.map((s) =>
@@ -436,6 +439,7 @@ function ExerciseCard({
                 >
                   ✓
                 </button>
+                <RirPicker value={s.rir} onChange={(rir) => setSet(i, { rir })} />
               </div>
             )}
           </li>
@@ -474,11 +478,16 @@ function ExerciseCard({
                 ↑ Tu as tout réussi : essaie <strong>{suggestion.durationSec} s</strong> (+{suggestion.increment} s)
               </>
             )}
+            {suggestion.kind === 'hold' && (
+              <span className="text-amber-200">
+                ⚠ Haut de fourchette atteint, mais une série était à l’échec (RIR 0) : <strong>garde la charge</strong> et vise 1 à 2 reps en réserve.
+              </span>
+            )}
             {suggestion.kind === 'bodyweight' && (
               <>{exercise?.assisted ? '↑ Plus d’assistance : passe à la version sans machine !' : '↑ Haut de fourchette atteint : ajoute des répétitions ou du lest.'}</>
             )}
           </p>
-          {suggestion.kind !== 'bodyweight' && (
+          {(suggestion.kind === 'weight' || suggestion.kind === 'duration') && (
             <button type="button" onClick={applySuggestion} className="min-h-11 shrink-0 rounded-xl bg-lime-400 px-3 font-semibold text-neutral-950">
               Appliquer
             </button>
@@ -506,8 +515,9 @@ function ExerciseCard({
           variant="secondary"
           onClick={() => {
             const last = entry.sets[entry.sets.length - 1]
+            const { rir: _rir, ...lastNoRir } = last ?? ({} as SessionSet)
             const fresh: SessionSet = last
-              ? { ...last, done: false }
+              ? { ...lastNoRir, done: false }
               : timed
                 ? { weightKg: 0, reps: 0, durationSec: target.repsMin, done: false }
                 : { weightKg: 0, reps: target.repsMin, done: false }
@@ -526,6 +536,32 @@ function ExerciseCard({
         </Button>
       </div>
     </section>
+  )
+}
+
+/**
+ * RIR (répétitions en réserve) d'une série : 4 puces d'un tap, facultatif.
+ * Un 2e tap sur la puce choisie l'enlève.
+ */
+function RirPicker({ value, onChange }: { value?: number; onChange: (rir: number | undefined) => void }) {
+  return (
+    <div className="col-span-4 flex items-center gap-1.5 pl-[2.25rem]">
+      <span className="w-16 shrink-0 text-xs uppercase leading-tight tracking-wide text-neutral-400">En réserve</span>
+      {RIR_CHOICES.map((r) => (
+        <button
+          key={r}
+          type="button"
+          aria-pressed={value === r}
+          aria-label={r === 0 ? 'Échec : 0 rep en réserve' : `${rirLabel(r)} reps en réserve`}
+          onClick={() => onChange(value === r ? undefined : r)}
+          className={`min-h-10 flex-1 rounded-xl text-base font-semibold ${
+            value === r ? (r === 0 ? 'bg-red-500 text-white' : 'bg-lime-400 text-neutral-950') : 'bg-neutral-700/70 text-neutral-200'
+          }`}
+        >
+          {r === 0 ? 'Échec' : rirLabel(r)}
+        </button>
+      ))}
+    </div>
   )
 }
 
